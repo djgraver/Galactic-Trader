@@ -1,0 +1,140 @@
+/* ---------- Galactic Trader 12: phones ----------
+   #frame.phone is set for a touch screen whose short side is 600 CSS px or less. .port and .land pick the layout.
+   Desktop (the fixed 1440 x 810 frame) and desktop windows that are merely narrow are untouched. */
+
+/* the on-screen Back button, all sizes */
+#bar .ib.back { color: var(--cy); }
+#bar .ib.back:disabled { opacity: .35; cursor: default; }
+
+/* the "new version" prompt (offline app) */
+.upd { position: absolute; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+  max-width: calc(100% - 24px); padding: 10px 14px; background: linear-gradient(#262d3c, #141922); border: 1px solid var(--cy); outline: 1px solid #000; border-radius: 3px; box-shadow: 0 6px 24px rgba(0, 0, 0, .7); color: var(--fg); font-size: 17px; }
+.upd[hidden] { display: none; }
+
+/* ===== every phone ===== */
+html.phone, html.phone body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+#frame.phone { height: var(--vh, 100%); touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+#frame.phone #sentence { display: none; }
+#frame.phone #bar .logo { display: none; }
+#frame.phone #bar .ib { min-width: 0; padding: 0 4px; font-size: 10px; letter-spacing: .04em; height: 38px; line-height: 1; white-space: nowrap; }
+#frame.phone #bar .ib.help { margin-left: 0; }
+#frame.phone .toast.navtoast, #frame.phone .toast { bottom: calc(64px + env(safe-area-inset-bottom, 0px)); max-width: calc(100% - 24px); }
+#frame.phone .btn { min-height: 40px; }
+#frame.phone .btn.big { min-height: 44px; }
+#frame.phone input, #frame.phone select { font-size: 16px; }   /* 16px stops iOS zooming into a field */
+
+/* status strip: one tight line of read-outs */
+#frame.phone #hud { padding: 3px max(8px, env(safe-area-inset-right, 0px)) calc(3px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)); height: auto; }
+#frame.phone #stats { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+#frame.phone #stats .chip { font-size: 14px; gap: 4px; padding: 0; border: 0; background: none; box-shadow: none; white-space: nowrap; }
+#frame.phone #stats .chip .bar { width: 34px; height: 7px; }
+#frame.phone #stats .chip .dim { display: none; }
+#frame.phone #stats .who-mini { display: none; }
+#frame.phone.port #stats { justify-content: space-between; }
+#frame.phone #stats .who-mini img, #frame.phone #stats .who-mini svg { width: 22px !important; height: 22px !important; }
+#frame.phone #stats .icon, #frame.phone #stats .chip img { width: 14px !important; height: 14px !important; }
+
+/* shops: a short sign, then the shopkeeper as one compact row, then the business */
+#frame.phone .loc > .bg { height: 46px; }
+#frame.phone .loc .in { grid-template-columns: minmax(0, 1fr) !important; gap: 8px; padding: 8px max(8px, env(safe-area-inset-right, 0px)) 12px max(8px, env(safe-area-inset-left, 0px)) !important; }
+#frame.phone .loc .cast { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+#frame.phone .loc .cast .card { display: grid; grid-template-columns: 50px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 8px; align-items: center; text-align: left; padding: 4px 6px; flex: none; width: auto; }
+#frame.phone .loc .cast .card > :first-child { grid-row: 1 / span 2; width: 50px !important; height: 50px !important; max-height: 50px !important; object-fit: cover; object-position: top; }
+#frame.phone .loc .cast .card .cn { font-size: 10px; align-self: end; }
+#frame.phone .loc .cast .card .cj { font-size: 14px; line-height: 1.1; align-self: start; }
+#frame.phone .loc .cast .talk { margin: 0; }
+#frame.phone .loc .cast .talk .btn.big { height: 44px; width: auto; margin: 0; padding: 0 12px; font-size: 10px; white-space: normal; line-height: 1.15; max-width: 140px; }
+#frame.phone .main .bubble { font-size: 15px; padding: 6px 10px; }
+#frame.phone .loc .panel { padding: 8px; }
+
+/* the street */
+#frame.phone .hub { padding: 6px max(6px, env(safe-area-inset-right, 0px)) 6px max(6px, env(safe-area-inset-left, 0px)); gap: 6px; }
+
+/* dialogs fill the screen */
+#frame.phone .modal { padding: max(6px, env(safe-area-inset-top, 0px)) max(6px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px)); align-items: stretch; }
+#frame.phone .modal .sheet, #frame.phone .modal .sheet.wide { width: 100% !important; max-width: none !important; max-height: 100% !important; padding: 10px 12px; margin: auto 0; }
+#frame.phone .modal .sheet h2 { font-size: 15px; }
+#frame.phone .upd { bottom: calc(60px + env(safe-area-inset-bottom, 0px)); font-size: 15px; }
+
+/* ===== portrait ===== */
+#frame.phone.port #bar { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 8px; height: auto; padding: calc(4px + env(safe-area-inset-top, 0px)) max(6px, env(safe-area-inset-right, 0px)) 5px max(6px, env(safe-area-inset-left, 0px)); overflow: visible; }
+#frame.phone.port #bar .ib.back { grid-column: 1; grid-row: 1; height: 34px; padding: 0 10px; }
+#frame.phone.port #bar .where { display: block; grid-column: 2; grid-row: 1; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+#frame.phone.port #bar .ibs { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: 0.8fr 1fr 1.1fr 0.7fr 0.95fr 1.25fr 0.8fr; gap: 3px; width: 100%; flex: none; }
+#frame.phone.port #bar .ibs .ib { width: 100%; font-size: 9px; padding: 0 2px; }
+
+/* ===== landscape: a rail of buttons down the left, read-outs across the top, the screen gets the rest ===== */
+#frame.phone.land #app { display: grid; grid-template-columns: calc(92px + env(safe-area-inset-left, 0px)) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
+#frame.phone.land #bar { grid-column: 1; grid-row: 1 / span 3; display: flex; flex-direction: column; align-items: stretch; gap: 3px; height: auto; padding: calc(4px + env(safe-area-inset-top, 0px)) 4px calc(4px + env(safe-area-inset-bottom, 0px)) calc(4px + env(safe-area-inset-left, 0px)); overflow: hidden; }
+#frame.phone.land #bar .where { display: none; }
+#frame.phone.land #bar .ib.back { flex: 1 1 0; height: auto; min-height: 30px; }
+#frame.phone.land #bar .ibs { flex: 7 1 0; display: flex; flex-direction: column; gap: 3px; min-height: 0; }
+#frame.phone.land #bar .ibs .ib { flex: 1 1 0; height: auto; min-height: 28px; width: 100%; font-size: 9px; }
+#frame.phone.land #hud { grid-column: 2; grid-row: 1; order: -1; border-top: 0; border-bottom: 1px solid #6a7890; padding: calc(2px + env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) 2px 8px; }
+#frame.phone.land #stats { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+#frame.phone.land #stats::-webkit-scrollbar { display: none; }
+#frame.phone.land .turnbar { grid-column: 2; grid-row: 2; }
+#frame.phone.land #stage { grid-column: 2; grid-row: 3; }
+#frame.phone.land .toast { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); left: calc(50% + 46px); }
+/* shops: the sign goes, the shopkeeper stands in a narrow column beside the business */
+#frame.phone.land .loc > .bg { display: none; }
+#frame.phone.land .loc .in { grid-template-columns: 118px minmax(0, 1fr) !important; padding: 8px max(8px, env(safe-area-inset-right, 0px)) 10px 8px !important; align-items: start; }
+#frame.phone.land .loc .cast { grid-template-columns: minmax(0, 1fr); position: sticky; top: 0; }
+#frame.phone.land .loc .cast .card { grid-template-columns: minmax(0, 1fr); text-align: center; }
+#frame.phone.land .loc .cast .card > :first-child { grid-row: auto; width: 84px !important; height: 84px !important; max-height: 84px !important; margin: 0 auto; }
+#frame.phone.land .loc .cast .talk .btn.big { width: 100%; max-width: none; }
+/* the street: the scene on the left, quests and the log on the right */
+#frame.phone.land .hub { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr) !important; overflow: hidden; }
+#frame.phone.land .hub .scenebox { aspect-ratio: auto; height: 100%; }
+#frame.phone.land .hub .logbox { min-height: 0; overflow-y: auto; }
+#frame.phone.land .modal .sheet h2 { margin: 0 0 4px; }
+
+/* market rows: a six-column grid so the goods name keeps its room and the buttons share the bottom line */
+#frame.phone .mk10 .mk-row { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; grid-template-rows: auto auto auto; gap: 2px 6px; padding: 6px 4px; }
+#frame.phone .mk10 .mk-row > :nth-child(1) { grid-column: 1; grid-row: 1 / span 2; width: 40px !important; height: 40px !important; align-self: center; }
+#frame.phone .mk10 .mk-row > :nth-child(2) { grid-column: 2 / span 3; grid-row: 1 / span 2; align-self: center; }
+#frame.phone .mk10 .mk-row > :nth-child(3) { grid-column: 5; grid-row: 1; }
+#frame.phone .mk10 .mk-row > :nth-child(4) { grid-column: 6; grid-row: 1; }
+#frame.phone .mk10 .mk-row > :nth-child(5) { grid-column: 5 / span 2; grid-row: 2; justify-self: end; font-size: 14px; }
+#frame.phone .mk10 .mk-row > :nth-child(6) { grid-column: 1 / span 2; grid-row: 3; justify-self: stretch; }
+#frame.phone .mk10 .mk-row > :nth-child(7) { grid-column: 3 / span 2; grid-row: 3; justify-self: stretch; }
+#frame.phone .mk10 .mk-row > :nth-child(8) { grid-column: 5 / span 2; grid-row: 3; justify-self: stretch; }
+#frame.phone .mk10 .mk-row .bb { display: flex; gap: 4px; }
+#frame.phone .mk10 .mk-row .bb .btn { flex: 1 1 0; width: auto; min-width: 0; height: 40px; padding: 0 2px; }
+#frame.phone .mk10 .mk-row input.qty { width: 100%; height: 40px; }
+#frame.phone .mk10 .mk-row .nm { font-size: 16px; line-height: 1.15; }
+#frame.phone .mk10 .mk-row .nm .held { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#frame.phone .mk10 .mk-row .mtag { font-size: 8px; padding: 1px 3px; vertical-align: middle; }
+#frame.phone .mk10 .mk-row .num b { font-size: 20px; }
+
+/* share exchange: name and price, then holdings, then the controls across the row; the trend sparkline is left out */
+#frame.phone .xr { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 6px 2px; }
+#frame.phone .xr.xh0, #frame.phone .xr > svg { display: none; }
+#frame.phone .xr .xh, #frame.phone .xr .xt { grid-column: 1 / -1; font-size: 14px; }
+#frame.phone .xr .ctl { grid-column: 1 / -1; justify-content: stretch; }
+#frame.phone .xr .ctl .btn, #frame.phone .xr .ctl input { flex: 1 1 0; height: 40px; min-width: 0; }
+
+/* cantina: the room, then the round and the way out, one above the other */
+#frame.phone .barloc .main { display: flex; flex-direction: column; gap: 8px; }
+#frame.phone .barloc .barrow { display: grid; grid-template-columns: minmax(0, 1fr) !important; gap: 8px; margin: 0; order: 0; }
+#frame.phone .barloc .barrow .talk .btn.big { width: 100%; margin: 0; }
+#frame.phone.land .barloc .main { display: grid; grid-template-columns: 200px minmax(0, 1fr); align-items: start; }
+#frame.phone.land .barloc .barrow { order: -1; }
+
+/* mini-games on a phone held sideways: the touch buttons go either side of the playfield, under the thumbs */
+#frame.phone.land #mg { display: grid; grid-template-columns: calc(104px + env(safe-area-inset-left, 0px)) minmax(0, 1fr) calc(104px + env(safe-area-inset-right, 0px)); grid-template-rows: auto minmax(0, 1fr); align-items: center; }
+#frame.phone.land #mg .mtop { grid-column: 1 / -1; padding: 4px 10px; }
+#frame.phone.land #mg .mtop .btn { min-height: 32px; height: 32px; }
+#frame.phone.land #mg .field { grid-column: 2; grid-row: 2; height: 100%; padding: 4px; }
+#frame.phone.land #mg .pads { display: contents; }
+#frame.phone.land #mg .pads .btn { grid-row: 2; min-width: 0; width: 88px; height: 72px; justify-self: center; font-size: 22px; }
+#frame.phone.land #mg .pads [data-pad="left"], #frame.phone.land #mg .pads [data-pad="up"] { grid-column: 1; }
+#frame.phone.land #mg .pads [data-pad="right"], #frame.phone.land #mg .pads [data-pad="down"], #frame.phone.land #mg .pads [data-pad="space"] { grid-column: 3; }
+#frame.phone.land #mg .pads [data-pad="up"] { align-self: start; margin-top: 18%; }
+#frame.phone.land #mg .pads [data-pad="down"] { align-self: start; margin-top: 18%; }
+#frame.phone.land #mg .pads [data-pad="left"]:not(:only-child), #frame.phone.land #mg .pads [data-pad="right"] { align-self: end; margin-bottom: 18%; }
+#frame.phone.land #mg .pads [data-pad="left"]:first-child:nth-last-child(2), #frame.phone.land #mg .pads [data-pad="right"]:nth-child(2):last-child { align-self: center; margin: 0; }
+#frame.phone.land #mg .pads [data-pad="space"] { width: 96px; height: 96px; font-size: 14px; }
+#frame.phone.port #mg .pads { padding: 8px 8px calc(10px + env(safe-area-inset-bottom, 0px)); gap: 8px; }
+#frame.phone.port #mg .pads .btn { flex: 1 1 0; min-width: 0; height: 64px; font-size: 22px; }
+#frame.phone .mg .card { max-width: calc(100% - 16px); }

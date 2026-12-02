@@ -6,9 +6,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
   await p.waitForTimeout(500); await t.boot('Mabel', 'wayfarer', 1); await p.waitForTimeout(400);
 
   /* ---- top bar and status strip ---- */
-  const bar = await p.$$eval('#bar .ib', b => b.map(x => x.textContent.trim()));
+  const bar = await p.$$eval('#bar .ibs .ib', b => b.map(x => x.textContent.trim()));
   ok(bar.join(',') === 'SHIP,QUESTS,PLANETS,LOG,SOUND,NEW/QUIT,HELP', 'top bar reads ' + bar.join(','));
-  const helpRight = await p.evaluate(() => { const b = [...document.querySelectorAll('#bar .ib')]; return b[b.length - 1].getBoundingClientRect().right > b[b.length - 2].getBoundingClientRect().right; });
+  const helpRight = await p.evaluate(() => { const b = [...document.querySelectorAll('#bar .ibs .ib')]; return b[b.length - 1].getBoundingClientRect().right > b[b.length - 2].getBoundingClientRect().right; });
   ok(helpRight, 'HELP is the right-most button');
   await p.click('#bSound'); ok((await p.textContent('#bSound')).trim() === 'MUTED', 'SOUND toggles to MUTED'); await p.click('#bSound');
   const strip = await p.textContent('#stats');
