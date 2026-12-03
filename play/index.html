@@ -9146,7 +9146,7 @@ act = function (a, el) {
 var v12Info = infoHTML;
 infoHTML = function () {
   var x = '<h4>New in version 12</h4><p><b>Your voyage saves itself</b> after every move, on this device, and comes back where you left it when you return. <b>BACK</b> (top left, or your browser\'s or phone\'s Back) closes the window on top or steps back to the previous screen. On a phone the game has its own layout for holding it upright or sideways. ' +
-    (window.GT_PWA ? 'This copy is an <b>offline app</b>: once loaded it needs no connection, and you can add it to your home screen. When a new version is out you will be asked before it updates.' : 'The offline app lives at djgraver.github.io/Galactic-Trader/play/ and can be added to a home screen.') + '</p>';
+    (window.GT_PWA ? 'This copy is an <b>offline app</b>: once loaded it needs no connection, and you can add it to your home screen. When a new version is out you will be asked before it updates.' : 'The offline app lives at djgraver.github.io/Galactic-Trader and can be installed or added to a home screen.') + '</p>';
   return v12Info().replace('SND turns the beeps on or off.', 'SOUND turns the beeps on or off.').replace(/(<div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Got it<\/button><\/div>)$/, x + '$1');
 };
 

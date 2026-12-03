@@ -41,26 +41,33 @@ open(out, 'w', encoding='utf8').write(html)
 open(test, 'w', encoding='utf8').write(html)
 print(out, len(html.encode('utf8')), 'bytes')
 
-# ---------- v12: the offline app in ../play (served by GitHub Pages at /Galactic-Trader/play/) ----------
+# ---------- v12: the offline app ----------
+# Built twice from the same files: at the site root (https://djgraver.github.io/Galactic-Trader/, the address to use and install)
+# and in ../play (the first home of the app, kept so anything installed from /play/ keeps working).
+# Each copy has its own service worker scope and its own cache names, so neither clears the other's cache.
 if not os.environ.get('GT_OUT'):
-    import hashlib, json
-    play = os.path.join(d, '..', 'play')
-    os.makedirs(os.path.join(play, 'icons'), exist_ok=True)
-    app = head_for(True) + style + '</head>\n<body>\n' + body + '</body>\n</html>\n'
-    open(os.path.join(play, 'index.html'), 'w', encoding='utf8').write(app)
+    import hashlib, json, shutil
     ICONS = [('icons/icon-32.png', '32x32', 'any'), ('icons/icon-192.png', '192x192', 'any'), ('icons/icon-512.png', '512x512', 'any'),
              ('icons/icon-maskable-512.png', '512x512', 'maskable'), ('icons/apple-touch-icon.png', '180x180', 'any')]
-    man = {'name': 'Galactic Trader', 'short_name': 'Galactic Trader', 'description': 'Fly between seven alien worlds, buy low, sell high and make your fortune. Plays fully offline.',
-           'id': './', 'start_url': './', 'scope': './', 'display': 'standalone', 'orientation': 'any', 'background_color': '#05070c', 'theme_color': '#0b0f18',
-           'categories': ['games'], 'icons': [{'src': p, 'sizes': sz, 'type': 'image/png', 'purpose': pu} for p, sz, pu in ICONS if sz != '32x32']}
-    open(os.path.join(play, 'manifest.webmanifest'), 'w', encoding='utf8').write(json.dumps(man, indent=2) + '\n')
-    # the precache list: every file the app needs, and the exact start_url ('./'). One missing file would fail the install, so check them all.
-    PRE = ['./', 'index.html', 'manifest.webmanifest'] + [p for p, _, _ in ICONS]
-    for p in PRE[1:]:
-        assert os.path.exists(os.path.join(play, p)), 'precache file missing: play/' + p + ' (run node game/gt-icons.js)'
-    h = hashlib.sha256()
-    for p in PRE[1:]: h.update(open(os.path.join(play, p), 'rb').read())
-    ver = 'v12-' + h.hexdigest()[:10]
-    sw = rd('gt-sw.js').replace('__VERSION__', ver).replace('__PRECACHE__', json.dumps(PRE))
-    open(os.path.join(play, 'sw.js'), 'w', encoding='utf8').write(sw)
-    print(os.path.normpath(play), 'cache galactic-trader-' + ver, len(PRE), 'files')
+    app = head_for(True) + style + '</head>\n<body>\n' + body + '</body>\n</html>\n'
+    def write_app(folder, key):
+        os.makedirs(os.path.join(folder, 'icons'), exist_ok=True)
+        if key != 'play':
+            for p, _, _ in ICONS: shutil.copyfile(os.path.join(d, '..', 'play', p), os.path.join(folder, p))
+        open(os.path.join(folder, 'index.html'), 'w', encoding='utf8').write(app)
+        man = {'name': 'Galactic Trader', 'short_name': 'Galactic Trader', 'description': 'Fly between seven alien worlds, buy low, sell high and make your fortune. Plays fully offline.',
+               'id': './', 'start_url': './', 'scope': './', 'display': 'standalone', 'orientation': 'any', 'background_color': '#05070c', 'theme_color': '#0b0f18',
+               'categories': ['games'], 'icons': [{'src': p, 'sizes': sz, 'type': 'image/png', 'purpose': pu} for p, sz, pu in ICONS if sz != '32x32']}
+        open(os.path.join(folder, 'manifest.webmanifest'), 'w', encoding='utf8').write(json.dumps(man, indent=2) + '\n')
+        # the precache list: every file the app needs, and the exact start_url ('./'). One missing file would fail the install, so check them all.
+        PRE = ['./', 'index.html', 'manifest.webmanifest'] + [p for p, _, _ in ICONS]
+        for p in PRE[1:]:
+            assert os.path.exists(os.path.join(folder, p)), 'precache file missing: ' + os.path.join(folder, p) + ' (run node game/gt-icons.js)'
+        h = hashlib.sha256()
+        for p in PRE[1:]: h.update(open(os.path.join(folder, p), 'rb').read())
+        ver = 'v12-' + h.hexdigest()[:10]
+        sw = rd('gt-sw.js').replace('__APP__', key).replace('__VERSION__', ver).replace('__PRECACHE__', json.dumps(PRE))
+        open(os.path.join(folder, 'sw.js'), 'w', encoding='utf8').write(sw)
+        print(os.path.normpath(folder), 'cache galactic-trader-' + key + '-' + ver, len(PRE), 'files')
+    write_app(os.path.join(d, '..', 'play'), 'play')
+    write_app(os.path.join(d, '..'), 'root')

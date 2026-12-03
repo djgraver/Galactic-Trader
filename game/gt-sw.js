@@ -2,9 +2,11 @@
    Offline first: the whole app is precached at install, navigations are answered from the cache at once,
    everything else is cache-first, and the network is only ever a fallback with a 3 second limit. */
 'use strict';
+var APP = '__APP__';                 /* 'root' (the site root) or 'play' (the /play/ copy): each keeps its own caches */
 var VERSION = '__VERSION__';
-var CACHE = 'galactic-trader-' + VERSION;
-var PREFIX = 'galactic-trader-';
+var PREFIX = 'galactic-trader-' + APP + '-';
+var CACHE = PREFIX + VERSION;
+var LEGACY = /^galactic-trader-v\d/;  /* the first v12 release (in /play/ only) named its cache without the app key */
 var PRECACHE = __PRECACHE__;          /* relative to this file: './' is the start_url */
 var TIMEOUT = 3000;
 var SCOPE = self.registration.scope;
@@ -31,7 +33,7 @@ self.addEventListener('install', function (e) {
 
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k.indexOf(PREFIX) === 0 && k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+    return Promise.all(keys.filter(function (k) { return (k.indexOf(PREFIX) === 0 && k !== CACHE) || (APP === 'play' && LEGACY.test(k)); }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 
@@ -44,7 +46,17 @@ self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
-  /* every screen is #/route on index.html, so any navigation inside the app gets the cached shell straight away */
+  /* every screen is #/route on index.html, so any navigation to the app (the folder, index.html, or any path
+     without a file extension, such as /play without its slash) gets the cached shell straight away */
+  var path = url.pathname, base = new URL(SCOPE).pathname;
+  var isApp = url.origin === self.location.origin && (path === base || path === base + 'index.html' || !/\.[a-z0-9]+$/i.test(path));
+  if (req.mode === 'navigate' && !isApp) {
+    /* another page on the site (an old frozen build, the README): the network, with the 3 s limit; offline, the game */
+    e.respondWith(caches.match(req).then(function (hit) {
+      return hit || netFetch(req).catch(function () { return caches.open(CACHE).then(function (c) { return c.match(INDEX); }).then(function (r) { return r || Response.error(); }); });
+    }));
+    return;
+  }
   if (req.mode === 'navigate') {
     e.respondWith(caches.open(CACHE).then(function (c) {
       return c.match(INDEX).then(function (hit) {
