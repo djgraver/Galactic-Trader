@@ -4,18 +4,20 @@
 const KEY = 'gt13-nav';
 const here = () => decodeURIComponent(location.hash.replace(/^#\/?/, '')) || 'title';
 const url = (r) => '#/' + (r === 'title' ? '' : r);
+/* Inside another page's frame the address bar and its history belong to that page, so the steps are kept here instead. */
+const soft = (() => { try { return window.parent !== window; } catch (e) { return true; } })();
 export const nav = { i: 0, stack: [], cb: null, pend: null, hold: null, busy: 0 };
 /* a double tap on Back is one step, not two: the second waits until the first has landed */
-const step = () => { if (Date.now() - nav.busy < 600) return; nav.busy = Date.now(); history.back(); };
+const step = () => { if (Date.now() - nav.busy < 600) return; nav.busy = Date.now(); if (soft) setTimeout(() => { nav.busy = 0; nav.i--; nav.cb('pop'); }, 0); else history.back(); };
 const keep = () => { try { sessionStorage.setItem(KEY, JSON.stringify(nav.stack)); } catch (e) { /* private window */ } };
-const put = (r, how) => { history[how]({ gt13: 1, i: nav.i }, '', url(r)); nav.stack[nav.i] = r; if (how === 'pushState') nav.stack.length = nav.i + 1; keep(); };
+const put = (r, how) => { if (!soft) history[how]({ gt13: 1, i: nav.i }, '', url(r)); nav.stack[nav.i] = r; if (how === 'pushState') nav.stack.length = nav.i + 1; keep(); };
 export const cur = () => nav.stack[nav.i] || 'title';
 export const page = (r = cur()) => r.split('?')[0];
 export const modal = (r = cur()) => r.split('?')[1] || '';
 export const parent = (r = cur()) => (r.includes('?') ? page(r) : r.includes('/') ? r.slice(0, r.lastIndexOf('/')) : r === 'title' ? null : r === 'port' || r === 'new' ? 'title' : 'port');
 
 export function start(cb) {
-  nav.cb = cb; const st = history.state, r = here(); try { nav.stack = JSON.parse(sessionStorage.getItem(KEY)) || []; } catch (e) { nav.stack = []; }
+  nav.cb = cb; if (soft) { nav.i = 0; nav.stack = ['title']; return; } const st = history.state, r = here(); try { nav.stack = JSON.parse(sessionStorage.getItem(KEY)) || []; } catch (e) { nav.stack = []; }
   if (st && st.gt13 && nav.stack[st.i] !== undefined) { nav.i = st.i; nav.stack[nav.i] = r; }
   else { /* arrived cold on a deep address: lay the parents underneath, so Back has somewhere to go */
     const chain = [r]; let p = parent(r); while (p) { chain.unshift(p); p = parent(p); } nav.i = 0; nav.stack = []; put(chain[0], 'replaceState'); for (let k = 1; k < chain.length; k++) { nav.i++; put(chain[k], 'pushState'); }
@@ -35,7 +37,8 @@ export function back() { if (nav.pend) return; if (nav.hold) return nav.hold(); 
 /* Forget the steps of this visit: after a jump, Back must not walk into the last world. */
 export function base(r, depth = 1) {
   const land = () => { if (nav.i < depth) { nav.i++; put(r, 'pushState'); } else put(r, 'replaceState'); nav.cb('base'); };
-  if (nav.i > depth) { nav.pend = land; const t = nav.i; history.go(depth - nav.i); setTimeout(() => { if (nav.pend === land && nav.i === t) { nav.pend = null; land(); } }, 1500); } else land();
+  if (soft && nav.i > depth) { nav.pend = land; setTimeout(() => { nav.i = depth; nav.pend = null; land(); }, 0); }
+  else if (nav.i > depth) { nav.pend = land; const t = nav.i; history.go(depth - nav.i); setTimeout(() => { if (nav.pend === land && nav.i === t) { nav.pend = null; land(); } }, 1500); } else land();
 }
 export const open = (m) => { const r = page() + '?' + m; if (modal()) { if (modal() === m) return shut(); put(r, 'replaceState'); nav.cb('swap'); } else go(r); };
 export const shut = () => { if (modal()) { const p = page(); if (nav.i > 0 && nav.stack[nav.i - 1] === p) back(); else { put(p, 'replaceState'); nav.cb('swap'); } } };
