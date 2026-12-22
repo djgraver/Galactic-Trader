@@ -10,12 +10,12 @@ import { checkContracts, mainHere } from './quests.js';
 export const dist = (a, b) => Math.hypot(PLANETS[a].x - PLANETS[b].x, PLANETS[a].y - PLANETS[b].y);
 export const routeOf = (id) => ROUTES.find((r) => r.id === id);
 export const jumpCost = (g, c, to, route = 'open') => Math.max(1, Math.ceil(dist(c.loc, to) * CFG.FUEL_K / Math.sqrt(speed(c)) * routeOf(route).fuel * (1 - officer(c, 'engineer') * 0.04)));
-export const tollCost = (g, c, route) => routeOf(route).toll ? Math.round((40 + scale(g, c) * routeOf(route).toll) / 5) * 5 : 0;
+export const tollCost = (g, c, route) => routeOf(route).toll && !c.ship.relics.includes('key') ? Math.round((40 + scale(g, c) * routeOf(route).toll) / 5) * 5 : 0;
 /* The chance that a bad thing finds you, after speed, shields and the navigator have had their say. */
 export const slip = (c) => clamp((speed(c) - 0.9) * 0.2, 0, 0.3) + [0, 0.15, 0.28, 0.4][c.ship.shield];
 export function danger(g, c, to, route) {
-  const r = routeOf(route), x = crisisAt(g, to), h = g.world.hush.broken ? 0 : g.world.hush.level;
-  return clamp((r.danger + (x ? CRISES[x.kind].danger * (route === 'crown' ? 0.4 : 1) : 0) + h * 0.02) * DIFF[g.diff].danger * (1 - officer(c, 'navigator') * 0.08), 0.03, 0.96);
+  const r = routeOf(route), x = crisisAt(g, to), quiet = !!c.perks.quiet, h = g.world.hush.broken || quiet ? 0 : g.world.hush.level;
+  return clamp((r.danger + (x && !(quiet && x.kind === 'hush') ? CRISES[x.kind].danger * (route === 'crown' ? 0.4 : 1) : 0) + h * 0.02) * DIFF[g.diff].danger * (1 - officer(c, 'navigator') * 0.08) * (quiet ? 0.7 : 1), 0.03, 0.96);
 }
 export const scanRisk = (g, c, to, route) => clamp((routeOf(route).scan + PLANETS[to].law * 0.05) * (1 + c.heat / 60), 0, 0.85);
 export const minCost = (g, c) => Math.min(...PLANETS.map((_, p) => p === c.loc ? 1e9 : jumpCost(g, c, p, 'shear')));
@@ -30,7 +30,7 @@ function drawEvent(g, c, route, want, not) {
   const h = g.world.hush.broken ? 0 : g.world.hush.level, r = route[0], st = stage(g, c);
   const pool = EVENTS.filter((e) => e.r.includes(r) && !not.includes(e.id) && (!e.hush || h >= e.hush) && (!e.min || st >= e.min) && (!e.when || e.when(g, c)) && (want === undefined || !!e.bad === want));
   const seen = c.seen || (c.seen = []);
-  const e = weighted(pool, (x) => (x.w || 1) * (x.bad ? 1.45 : 1) * (seen.includes(x.id) ? 0.12 : 1) * (x.hush ? 0.6 + h * 0.3 : 1) * (r === 's' && x.r === 's' ? 2 : 1)); seen.push(e.id); if (seen.length > 14) seen.shift(); return e;
+  const e = weighted(pool, (x) => (x.w || 1) * (x.bad ? (r === 's' ? 2.1 : 1.55) : 1) * (seen.includes(x.id) ? 0.12 : 1) * (x.hush ? 0.6 + h * 0.3 : 1) * (r === 's' && x.r === 's' ? 2 : 1)); seen.push(e.id); if (seen.length > 14) seen.shift(); return e;
 }
 export function depart(g, to, route, opts = {}) {
   const c = cap(g); if (!opts.tow && canGo(g, c, to, route) !== true) return null;
@@ -42,7 +42,7 @@ export function depart(g, to, route, opts = {}) {
   const bounty = c.quests.active.find((q) => q.kind === 'bounty' && q.to === to && !q.met);
   if (bounty) { bounty.met = true; v.enc.push({ id: 'bounty', q: bounty.id }); }
   if (chance(scanRisk(g, c, to, route))) v.enc.push({ id: contraband(c) > 0 ? 'customs1' : 'customs0' });
-  const used = [], n = chance(danger(g, c, to, route)) ? (route === 'shear' && chance(0.3) ? 2 : 1) : 0;
+  const used = [], n = chance(danger(g, c, to, route)) ? (chance({ shear: 0.45, open: 0.12 }[route] || 0) ? 2 : 1) : 0;
   for (let k = 0; k < n; k++) {
     const e = drawEvent(g, c, route, undefined, used); used.push(e.id);
     if (e.bad && chance(slip(c))) v.enc.push({ id: 'slip', of: e.id }); else v.enc.push({ id: e.id });
@@ -64,13 +64,13 @@ export function encounter(g, ref) {
 export function settle(c) { if (c.credits < 0 && c.bank > 0) { const x = Math.min(c.bank, -c.credits); c.bank -= x; c.credits += x; } }
 export function applyFx(g, c, fx) {
   const S = scale(g, c), out = []; if (!fx) return out; const put = (t, k) => out.push({ t, k });
-  if (fx.cr) { const v = Math.round(S * R(Math.min(...fx.cr), Math.max(...fx.cr)) / 5) * 5; c.credits += v; if (v >= 0) c.stats.eventGain += v; else c.stats.eventLoss -= v; settle(c); put(`${v >= 0 ? '+' : '−'}${fmt(Math.abs(v))}c`, v >= 0 ? 'good' : 'bad'); }
+  if (fx.cr) { const q = R(Math.min(...fx.cr), Math.max(...fx.cr)), v = Math.round(S * q * (q > 0 && g.voyage ? 0.8 : 1) / 5) * 5; c.credits += v; if (v >= 0) c.stats.eventGain += v; else c.stats.eventLoss -= v; settle(c); put(`${v >= 0 ? '+' : '−'}${fmt(Math.abs(v))}c`, v >= 0 ? 'good' : 'bad'); }
   if (fx.take) { takeCargo(c, iOf(fx.take[0]), fx.take[1]); put(`−${fx.take[1]} ${ITEMS[iOf(fx.take[0])].name}`, 'bad'); }
   if (fx.fuel) { const v = Math.round(R(Math.min(...fx.fuel), Math.max(...fx.fuel))), b = c.ship.fuel; c.ship.fuel = clamp(b + v, 0, c.ship.fuelMax); put(`${c.ship.fuel >= b ? '+' : '−'}${Math.abs(c.ship.fuel - b)} PC fuel`, v >= 0 ? 'good' : 'bad'); }
-  if (fx.hull) { const v = Math.round(R(Math.min(...fx.hull), Math.max(...fx.hull)) * (fx.hull[0] < 0 ? DIFF[g.diff].dmg * (1 - c.ship.shield * 0.12) * (1.15 + stage(g, c) * 0.75) : 1)), b = c.ship.hull; c.ship.hull = clamp(b + v, 0, c.ship.hullMax); put(`${v >= 0 ? '+' : '−'}${Math.abs(c.ship.hull - b)} hull`, v >= 0 ? 'good' : 'bad'); }
+  if (fx.hull) { const v = Math.round(R(Math.min(...fx.hull), Math.max(...fx.hull)) * (fx.hull[0] < 0 ? DIFF[g.diff].hurt * (1 - c.ship.shield * 0.12) * (1.5 + stage(g, c) * 1.1) : 1)), b = c.ship.hull; c.ship.hull = clamp(b + v, 0, c.ship.hullMax); put(`${v >= 0 ? '+' : '−'}${Math.abs(c.ship.hull - b)} hull`, v >= 0 ? 'good' : 'bad'); }
   if (fx.warp) { c.ship.damage.push({ amt: fx.warp[0], turns: fx.warp[1] }); put(`−${fx.warp[0]} warp for ${fx.warp[1]} turns`, 'bad'); }
   if (fx.cargo) {
-    const tot = c.cargo.reduce((a, x) => a + x.qty, 0); let n = tot ? Math.max(1, Math.ceil(tot * R(...fx.cargo))) : 0; const lost = {};
+    const tot = c.cargo.reduce((a, x) => a + x.qty, 0); let n = tot ? Math.max(1, Math.ceil(tot * Math.min(0.85, R(...fx.cargo) * (0.65 + DIFF[g.diff].dmg * 0.6)))) : 0; const lost = {};
     while (n-- > 0) { const i = weighted(ITEMS.map((_, k) => k), (k) => c.cargo[k].qty); takeCargo(c, i, 1); lost[i] = (lost[i] || 0) + 1; }
     const t = Object.keys(lost).map((i) => `−${lost[i]} ${ITEMS[i].name}`); if (t.length) t.forEach((x) => put(x, 'bad')); else put('The hold was empty', 'info');
   }
@@ -109,7 +109,7 @@ export function autoOdds(g, c, foes) {
   return clamp(us / (us + th * 1.15), 0.08, 0.93);
 }
 export function autoFight(g, c, foes) {
-  const p = autoOdds(g, c, foes), won = chance(p), hurt = Math.round(R(0.12, 0.34) * (1.6 - p) * (won ? 1 : 1.9) * c.ship.hullMax * DIFF[g.diff].dmg);
+  const p = autoOdds(g, c, foes), won = chance(p), hurt = Math.round(R(0.12, 0.34) * (1.6 - p) * (won ? 1 : 1.9) * c.ship.hullMax * DIFF[g.diff].hurt);
   return { won, fled: !won, hull: Math.max(won ? 1 : 0, c.ship.hull - hurt), kills: won ? foes.length : 0, auto: true };
 }
 /* res: {won, fled, hull, kills, bonus} with hull as the hull left */

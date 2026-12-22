@@ -49,7 +49,7 @@ export function route() {
   if (S.needs !== false && !app.game) { const f = forced(); if (f && name !== f) return nav.swap(f); }
   const to = S.guard && S.guard(sub); if (to) return nav.swap(to);
   if (m && !app.modals[m]) return nav.swap(p);
-  if (shown !== p || app.stale) { app.stale = false; const old = app.screens[shown.split('/')[0]]; if (old && old.leave) old.leave(shown, p); shown = p; app.sub = sub; draw(true); if (S.enter) S.enter(sub); }
+  if (shown !== p || app.stale) { app.stale = false; const old = app.screens[shown.split('/')[0]]; if (old && old.leave && shown !== p) old.leave(shown, p); shown = p; app.sub = sub; if (app.stage) app.stage.cap = app.touch && !/^(game|crossing|title)/.test(p) ? 30 : 0; draw(true); if (S.enter) S.enter(sub); }
   else if (!m && !shownModal) draw();
   if (m) { const was = shownModal; shownModal = m; drawModal(was !== m); } else if (shownModal) { shownModal = ''; const el = $('#modal'); el.hidden = true; el.innerHTML = ''; $('#app').inert = false; draw(); }
 }

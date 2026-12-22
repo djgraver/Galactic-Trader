@@ -73,7 +73,7 @@ export class Stage {
     if (!this.paused) this.comp.render(dt);
   }
   /* If the machine cannot keep up, drop resolution first and never ask. */
-  watch(raw) { if (raw > 0.5 || document.hidden) return; this.n++; this.slow = this.slow * 0.97 + raw * 0.03; if (this.n > 150 && this.slow > 1 / 34 && (this.scaleDown || 1) > 0.5 && this.auto !== false) { this.scaleDown = (this.scaleDown || 1) * 0.82; this.n = 0; this.resize(); } }
+  watch(raw) { if (raw > 0.5 || document.hidden) return; this.n++; this.slow = this.slow * 0.97 + raw * 0.03; if (this.n > 150 && this.slow > (this.cap ? 1.5 / this.cap : 1 / 34) && (this.scaleDown || 1) > 0.5 && this.auto !== false) { this.scaleDown = (this.scaleDown || 1) * 0.82; this.n = 0; this.resize(); } }
   onTick(f) { this.cbs.push(f); return () => { this.cbs = this.cbs.filter((x) => x !== f); }; }
   /* Bakes a sky shader into a cube map used as both backdrop and reflections. */
   bakeSky(meshes, size = 1024) {

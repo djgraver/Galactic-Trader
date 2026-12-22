@@ -2,7 +2,7 @@
 import { build } from 'esbuild'; import fs from 'fs'; import path from 'path'; import crypto from 'crypto'; import { fileURLToPath } from 'url';
 const D = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(D, '..'), dev = process.argv.includes('--dev'), rd = (p) => fs.readFileSync(path.join(D, p), 'utf8');
 const entry = process.env.ENTRY || 'src/main.js';
-const b = await build({ entryPoints: [path.join(D, entry)], bundle: true, format: 'iife', minify: !dev, write: false, target: 'es2020', legalComments: 'none', charset: 'utf8', logLevel: 'warning' });
+const b = await build({ entryPoints: [path.join(D, entry)], bundle: true, format: 'iife', minify: !dev, write: false, target: 'es2020', legalComments: 'inline', charset: 'utf8', logLevel: 'warning' });
 const js = b.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const font = (f, fam, w) => `@font-face{font-family:'${fam}';font-weight:${w};font-display:block;src:url(data:font/woff2;base64,${fs.readFileSync(path.join(D, 'fonts', f)).toString('base64')}) format('woff2')}`;
 const fonts = [font('federo-400.woff2', 'Federo', 400), font('saira-400.woff2', 'Saira', 400), font('saira-500.woff2', 'Saira', 500), font('saira-700.woff2', 'Saira', 700)].join('\n');

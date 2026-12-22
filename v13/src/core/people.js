@@ -7,7 +7,7 @@ const FIRST = ['Isolde', 'Corvin', 'Tamsin', 'Ezra', 'Marguerite', 'Dov', 'Ottol
 const LAST = ['Copperfield', 'Vantongeren', 'Ashgrove', 'Quicksilver', 'Marlowe', 'Dross', 'Halloran', 'Nightingale', 'Okafor', 'Brasswick', 'Thorne', 'Valv', 'Sootbridge', 'Kaminski', 'Lockhart', 'Ferrant', 'Oyelaran', 'Grimshaw', 'Pale', 'Tesserine', 'Vane', 'Underhill', 'Rasmussen', 'Coil'];
 const PAST = {
   gunner: ['Deserted the Crown navy with the gun still attached.', 'Has eleven kills and remembers nine of them.', 'Lost an eye to a ricochet and replaced it with a better one.', 'Used to hunt leviathans. Finds people easier.'],
-  engineer: ['Talks to boilers. They answer.', 'Built her first engine out of a church organ.', 'Has more brass in the left hand than you have in the bank.', 'Was thrown out of the Guild for improving things.'],
+  engineer: ['Talks to boilers. They answer.', 'Built an engine at nine, out of a church organ.', 'Has more brass in the left hand than you have in the bank.', 'Was thrown out of the Guild for improving things.'],
   navigator: ['Flew the Shear blind, once, and has not slept properly since.', 'Hears the lanes sing. Lately does not like the tune.', 'Holds a map with one world too many on it.', 'Never lost. Occasionally somewhere unexpected.'],
   surgeon: ['Struck off on four worlds for being right.', 'Steady hands, unsteady conscience.', 'Will sew you up and tell you exactly what it cost.', 'Keeps a jar of things removed from captains.']
 };
@@ -109,7 +109,7 @@ export const CAST = {
     cantina: ['Mister Noon', 'Barkeep', 'You were here tomorrow. You left a good tip.', 'THE LONG DARK'],
     office: ['Fivefingers', 'Broker', 'Five fingers, five deeds, one of them real.', 'FIVEFINGERS'],
     alley: ['Ness', 'Fence', 'Wafers, fresh cut. This one used to be a judge.', 'THE BLIND SPOT'],
-    parlour: ['Madame Thin Hour', 'Croupier', 'Sit. Wager. Leave poorer and wiser, or just poorer.', 'THIN HOURS'],
+    parlour: ['Madame Sorrel Vane', 'Croupier', 'Sit. Wager. Leave poorer and wiser, or just poorer.', 'THIN HOURS'],
     jobs: ['The Switchboard', 'Ghostwire broker', 'I need something out of a locked machine. It has teeth.', 'GHOSTWIRE']
   },
   quellin: {

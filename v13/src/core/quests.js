@@ -16,7 +16,7 @@ export const RELICS = {
   bell: { name: 'The Storm Bell', blurb: '+40 hull. It can be heard inside the Hush.', fx: (s) => { s.hullMax += 40; s.hull += 40; } },
   key: { name: 'The Crown\'s Key', blurb: 'Tolls on the Crown Lane are waived.', fx: () => {} },
   heart: { name: 'The Silent Heart', blurb: '+0.4 warp and +2 guns. It does not tick any more.', fx: (s) => { s.speed = Math.round((s.speed + 0.4) * 100) / 100; s.guns += 2; } },
-  crown: { name: 'The Crown of Quiet', blurb: '+0.6 warp, +25 hold, full shield. You have not heard your own footsteps since.', fx: (s) => { s.speed = Math.round((s.speed + 0.6) * 100) / 100; s.cargoMax += 25; s.shield = 3; } },
+  crown: { name: 'The Crown of Quiet', blurb: '+0.6 warp, +25 hold, full shield. The dark steps aside for you, and you have not heard your own footsteps since.', fx: (s) => { s.speed = Math.round((s.speed + 0.6) * 100) / 100; s.cargoMax += 25; s.shield = 3; } },
   charter: { name: 'Admiralty Plating', blurb: '+30 hull and +1 gun.', fx: (s) => { s.hullMax += 30; s.hull += 30; s.guns++; } }
 };
 export const relic = (c, id) => { RELICS[id].fx(c.ship); c.ship.relics.push(id); return { t: `New ship part: ${RELICS[id].name}`, k: 'relic' }; };

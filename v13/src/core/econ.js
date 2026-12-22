@@ -217,7 +217,7 @@ export function buyPod(g, c) { const t = podPrice(g, c); if (c.ship.pods > 0 || 
 export function tickRivals(g) {
   const best = Math.max(CFG.START, ...alive(g).map((c) => worth(g, c)));
   g.world.rivals.forEach((r, k) => {
-    const d = RIVALS[k], rate = d.rate * R(0.35, 1.65); let w = r.wealth * (1 + rate); const aim = best * r.f * Math.exp(gauss() * 0.05);
+    const d = RIVALS[k], rate = d.rate * R(0.35, 1.65); let w = r.wealth * (1 + rate); const aim = best * r.f * DIFF[g.diff].race * Math.exp(gauss() * 0.05);
     if (r.set > 0) { r.set--; w = r.wealth; } else if (w < aim) w += (aim - w) * 0.4; else if (w > aim * 1.04) w = r.wealth * (1 + rate * 0.3);
     if (chance(0.06)) w *= R(0.92, 0.97);
     r.wealth = Math.min(w, g.win * 1.25);

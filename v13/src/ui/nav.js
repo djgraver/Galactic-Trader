@@ -4,7 +4,9 @@
 const KEY = 'gt13-nav';
 const here = () => decodeURIComponent(location.hash.replace(/^#\/?/, '')) || 'title';
 const url = (r) => '#/' + (r === 'title' ? '' : r);
-export const nav = { i: 0, stack: [], cb: null, pend: null, hold: null };
+export const nav = { i: 0, stack: [], cb: null, pend: null, hold: null, busy: 0 };
+/* a double tap on Back is one step, not two: the second waits until the first has landed */
+const step = () => { if (Date.now() - nav.busy < 600) return; nav.busy = Date.now(); history.back(); };
 const keep = () => { try { sessionStorage.setItem(KEY, JSON.stringify(nav.stack)); } catch (e) { /* private window */ } };
 const put = (r, how) => { history[how]({ gt13: 1, i: nav.i }, '', url(r)); nav.stack[nav.i] = r; if (how === 'pushState') nav.stack.length = nav.i + 1; keep(); };
 export const cur = () => nav.stack[nav.i] || 'title';
@@ -20,7 +22,7 @@ export function start(cb) {
   }
   keep();
   addEventListener('popstate', (e) => {
-    const s = e.state, from = cur();
+    const s = e.state, from = cur(); nav.busy = 0;
     if (s && s.gt13) nav.i = s.i; else { nav.i++; nav.stack.length = nav.i; const t = here(); nav.stack[nav.i] = t; history.replaceState({ gt13: 1, i: nav.i }, '', url(t)); }
     if (nav.pend) { const f = nav.pend; nav.pend = null; f(); return; }
     if (nav.hold) { nav.i++; put(from, 'pushState'); nav.hold(); return; }
@@ -29,7 +31,7 @@ export function start(cb) {
 }
 export function go(r) { if (nav.pend) return; if (r === cur()) return nav.cb('same'); if (nav.i > 0 && nav.stack[nav.i - 1] === r) return back(); nav.i++; put(r, 'pushState'); nav.cb('push'); }
 export function swap(r) { if (nav.i > 0 && nav.stack[nav.i - 1] === r) return back(); if (r === cur()) return nav.cb('same'); put(r, 'replaceState'); nav.cb('swap'); }
-export function back() { if (nav.pend) return; if (nav.hold) return nav.hold(); if (nav.i > 0) history.back(); else { const p = parent(); if (p) { put(p, 'replaceState'); nav.cb('swap'); } } }
+export function back() { if (nav.pend) return; if (nav.hold) return nav.hold(); if (nav.i > 0) step(); else { const p = parent(); if (p) { put(p, 'replaceState'); nav.cb('swap'); } } }
 /* Forget the steps of this visit: after a jump, Back must not walk into the last world. */
 export function base(r, depth = 1) {
   const land = () => { if (nav.i < depth) { nav.i++; put(r, 'pushState'); } else put(r, 'replaceState'); nav.cb('base'); };

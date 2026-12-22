@@ -6,7 +6,7 @@ import { free, officer, speed, worth, scale } from './econ.js';
 import { clamp } from './rng.js';
 
 const has = (id, n) => (g, c) => c.cargo[iOf(id)].qty >= n || `You need ${n} ${ITEMS[iOf(id)].name}`;
-const crew = (r, l = 1) => (g, c) => officer(c, r) >= l || `Needs a ${r}${l > 1 ? ` of skill ${l}` : ''}`;
+const crew = (r, l = 1) => (g, c) => officer(c, r) >= l || `Needs ${/^[aeiou]/.test(r) ? 'an' : 'a'} ${r}${l > 1 ? ` of skill ${l}` : ''}`;
 const cash = (k) => (g, c) => c.credits >= scale(g, c) * k || 'Not enough credits';
 const fly = (base) => (g, c) => clamp(base + (speed(c) - 1.4) * 0.22 + (c.ship.handling - 1) * 0.2, 0.1, 0.95);
 const guts = (base) => (g, c) => clamp(base + c.rep / 400 + c.ship.guns * 0.03, 0.1, 0.92);

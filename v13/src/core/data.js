@@ -12,9 +12,9 @@ export const MODES = {
   career: { name: 'Full career', win: 150000, note: 'First to 150,000c. The real thing.' }
 };
 export const DIFF = {
-  merchant: { name: 'Merchant', danger: 0.6, dmg: 0.6, note: 'Quieter lanes, softer hits.' },
-  captain: { name: 'Captain', danger: 1, dmg: 1, note: 'The dark as it is.' },
-  ironclad: { name: 'Ironclad', danger: 1.35, dmg: 1.35, note: 'Every lane has teeth.' }
+  merchant: { name: 'Merchant', danger: 0.6, dmg: 0.6, hurt: 0.75, race: 0.92, note: 'Quieter lanes, softer hits.' },
+  captain: { name: 'Captain', danger: 1.05, dmg: 1, hurt: 1.45, race: 1, note: 'The dark as it is.' },
+  ironclad: { name: 'Ironclad', danger: 1.5, dmg: 1.35, hurt: 2.3, race: 1.05, note: 'Every lane has teeth.' }
 };
 
 export const ITEMS = [

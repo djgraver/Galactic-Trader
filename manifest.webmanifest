@@ -1,14 +1,14 @@
 {
   "name": "Galactic Trader",
   "short_name": "Galactic Trader",
-  "description": "Fly between seven alien worlds, buy low, sell high and make your fortune. Plays fully offline.",
+  "description": "Trade, smuggle and fight your way across seven worlds before the Hush takes them. Plays fully offline.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#05070c",
-  "theme_color": "#0b0f18",
+  "background_color": "#0b0908",
+  "theme_color": "#0b0908",
   "categories": [
     "games"
   ],
