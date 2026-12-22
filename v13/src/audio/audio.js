@@ -24,18 +24,42 @@ const LOOPS = {
 export class Sound {
   constructor() { this.on = true; this.mv = 0.8; this.sv = 0.9; this.cur = null; this.want = null; this.last = {}; this.r = local('sfx'); }
   /* browsers only let sound begin with a touch or a key */
-  wake() { if (!this.y) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { this.y = new Synth(new C({ latencyHint: 'interactive' }), window.matchMedia('(pointer: coarse)').matches); } catch (e) { return; } this.fx = this.y.bus(1); this.fx.g.disconnect(); this.fx.g.connect(this.y.sfx); this.fx.duck.disconnect(); this.fx.duck.connect(this.y.sfx); this.fx.h.disconnect(); this.fx.h.connect(this.y.hangIn); this.fx.d.disconnect(); this.vol(); this.tm = setInterval(() => this.pump(), 90); if (this.want) this.play(...this.want); } if (this.y.c.state !== 'running' && !this.hid && this.on) this.y.c.resume().catch(() => {}); }
-  hide(h) { this.hid = h; if (!this.y) return; if (h) this.y.c.suspend().catch(() => {}); else if (this.on) this.y.c.resume().catch(() => {}); }
+  wake() { if (!this.y) this.build(); if (this.y && this.live) this.y.c.resume().catch(() => {}); }
+  /* whether there ought to be sound now */
+  get live() { return this.on && !this.hid && !this.held; }
+  build() { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { this.y = new Synth(new C({ latencyHint: 'balanced' }), window.matchMedia('(pointer: coarse)').matches); } catch (e) { return; } const c = this.y.c; c.onstatechange = () => { if (c.state !== 'running' && c.state !== 'closed' && this.live) c.resume().catch(() => {}); }; this.dead = 0; this.clock = -1; this.fx = this.y.bus(1); this.fx.g.disconnect(); this.fx.g.connect(this.y.sfx); this.fx.duck.disconnect(); this.fx.duck.connect(this.y.sfx); this.fx.h.disconnect(); this.fx.h.connect(this.y.hangIn); this.fx.d.disconnect(); this.vol(); if (!this.tm) this.tm = setInterval(() => this.pump(), 90); if (this.want) this.play(...this.want); }
+  /* A sound card can stall, a headset can be swapped, a filter can blow up: then the graph is silent for good although it says that it runs. Listen for that, and start afresh */
+  watch() {
+    const y = this.y, now = performance.now(), gap = Math.min(400, now - (this.seen || now)); this.seen = now; if (y.c.state !== 'running') { this.dead = 0; return false; }
+    const a = this.wave || (this.wave = new Float32Array(256)); y.ear.getFloatTimeDomainData(a); let bad = false, any = false; for (let i = 0; i < 256; i++) { if (!Number.isFinite(a[i])) bad = true; else if (a[i]) any = true; }
+    const stuck = y.c.currentTime === this.clock, mute = !any && this.cur && this.cur.name !== 'reson' && this.mv > 0; this.clock = y.c.currentTime; this.dead = stuck || mute ? this.dead + gap : 0; if (!bad && this.dead < (stuck ? 2500 : 7000)) return false; if (now - (this.redo || -1e9) < 20000) return false;
+    this.redo = now; y.c.onstatechange = null; y.c.close().catch(() => {}); this.y = null; this.cur = null; this.last = {}; this.build(); if (this.y && this.live) this.y.c.resume().catch(() => {}); return true;
+  }
+  /* the song game stops its clock while it is paused */
+  hold(p) { this.held = p; if (!this.y) return; if (p) this.y.c.suspend().catch(() => {}); else if (this.live) this.y.c.resume().catch(() => {}); }
+  hide(h) { this.hid = h; if (!this.y) return; if (h) this.y.c.suspend().catch(() => {}); else if (this.live) this.y.c.resume().catch(() => {}); }
   vol(m = this.mv, s = this.sv) { this.mv = m; this.sv = s; if (this.y) { const t = this.y.c.currentTime; this.y.music.gain.setTargetAtTime(1.15 * m, t, 0.05); this.y.sfx.gain.setTargetAtTime(1.35 * s, t, 0.05); } }
-  mute(q) { this.on = !q; if (!this.y) return; if (q) this.y.c.suspend().catch(() => {}); else if (!this.hid) this.y.c.resume().catch(() => {}); }
+  mute(q) { this.on = !q; if (!this.y) return; if (q) this.y.c.suspend().catch(() => {}); else if (this.live) this.y.c.resume().catch(() => {}); }
   get t() { return this.y ? this.y.c.currentTime : 0; }
   get lag() { const c = this.y && this.y.c; return c ? (c.outputLatency || c.baseLatency || 0) : 0; }
-  play(name, o = {}) { if (this.cur && this.cur.name === name && !o.restart) { this.cur.L = o.L === undefined ? this.cur.L : o.L; return 0; } this.want = [name, o]; if (!this.y) return 0; this.stop(o.fade === undefined ? 1.4 : o.fade); const T = TRACKS[name]; if (!T) return 0; const b = this.y.bus(T.vol || 1), t0 = this.y.c.currentTime + (o.at || 0.12); this.cur = { name, T, b, n: 0, next: t0, s: 60 / T.bpm / 4, L: o.L === undefined ? 1 : o.L, o, t0 }; this.y.dl.delayTime.setTargetAtTime(Math.min(1.9, this.cur.s * 3), t0, 0.3); this.pump(); return t0; }
-  level(L) { if (this.cur) this.cur.L = L; if (this.want) this.want[1].L = L; }
-  stop(f = 1.2) { const c = this.cur; if (!c) return; this.cur = null; if (!this.y) return; c.b.fade(0, f); setTimeout(() => c.b.kill(), f * 1000 + 3500); }
+  play(name, o = {}) { if (this.cur && this.cur.name === name && !o.restart) { if (o.L !== undefined) this.level(o.L); return 0; } this.want = [name, o]; if (!this.y) return 0; this.stop(o.fade === undefined ? 1.4 : o.fade); const T = TRACKS[name]; if (!T) return 0; const b = this.y.bus(T.vol || 1), t0 = this.y.c.currentTime + (o.at || 0.12); this.cur = { name, T, b, n: 0, q: [], next: t0, s: 60 / T.bpm / 4, L: o.L === undefined ? 1 : o.L, o, t0 }; this.y.dl.delayTime.setTargetAtTime(Math.min(1.9, this.cur.s * 3), t0, 0.3); this.pump(); return t0; }
+  /* the tune can grow or calm down: bars that are far enough off are written again */
+  level(L) { if (this.want) this.want[1].L = L; const c = this.cur; if (!c || c.L === L) return; c.L = L; const now = this.t; c.q.forEach((q) => { if (q.at > now + 2 && (q.back || !q.done)) this.write(c, q); }); }
+  stop(f = 1.2) { const c = this.cur; if (!c) return; this.cur = null; if (!this.y) return; c.b.fade(0, f); setTimeout(() => c.b.kill(), f * 1000 + 5000); }
   silence(f = 1) { this.want = null; this.stop(f); }
-  pump() { const c = this.cur; if (!c || !this.y || this.y.c.state !== 'running') return; const now = this.y.c.currentTime; if (c.next < now - 1) c.next = now + 0.05; while (c.next < now + 0.7) { this.bar(c); } }
-  bar(c) { c.T.bar(c.n, c.next, c.s, { y: this.y, b: c.b, L: c.L, o: c.o, r: local(c.name + c.n) }); c.next += c.s * c.T.st; c.n++; }
+  /* Bars are written out ahead of time in the back room, off the sound thread, and played from paper. The whole band live took most of what that thread can do, and when it could not keep up the sound broke off.
+     A bar that is not ready when it is due is played live after all, and so is the first one. far: how many seconds have to be safe from now on, asked for before heavy work that holds everything up. */
+  pump(far = 0.3) {
+    if (!this.y || this.watch()) return; const c = this.cur; if (!c || this.y.c.state !== 'running') return; const now = this.y.c.currentTime;
+    if (c.next < now) { if (c.name === 'reson') while (c.next < now) { c.next += c.s * c.T.st; c.n++; } else c.next = now + 0.05; }
+    while (c.next < now + Math.max(5, far)) { const q = { n: c.n, at: c.next }; c.q.push(q); if (q.at > now + 1) this.write(c, q); c.next += c.s * c.T.st; c.n++; }
+    for (const q of c.q) if (!q.done && q.at < now + far) { q.done = 1; if (q.at > now - 0.5) { this.live1 = (this.live1 || 0) + 1; this.bar(c, q, this.y, c.b, Math.max(q.at, now)); } } c.q = c.q.filter((q) => q.at > now - 1);
+  }
+  bar(c, q, y, b, t) { c.T.bar(q.n, t, c.s, { y, b, L: q.L === undefined ? c.L : q.L, o: c.o, r: local(c.name + q.n) }); }
+  write(c, q) {
+    const C = window.OfflineAudioContext || window.webkitOfflineAudioContext, y = this.y, len = c.s * c.T.st + 4.5, sr = y.lite ? 32000 : y.c.sampleRate; if (!C || this.nopaper) return; const L = q.L = c.L; q.done = 0; if (q.back) { q.back(); q.back = null; }
+    try { const o = new C(6, Math.ceil(len * sr), sr), z = new Synth(o, y.lite, y); this.bar(c, q, z, z.desk(len), 0.02); o.startRendering().then((buf) => { if (q.done || q.L !== L || this.cur !== c || this.y !== y) return; q.done = 1; this.paper = (this.paper || 0) + 1; q.back = y.roll(buf, c.b, q.at - 0.02); }, () => {}); } catch (e) { this.nopaper = true; }
+  }
   sfx(name, pan = 0, m) { if (!this.y || !this.on || this.y.c.state !== 'running') return; const t = this.y.c.currentTime, f = N[name]; if (!f || t - (this.last[name] || -1) < 0.03) return; this.last[name] = t; f(this.y, this.fx, t + 0.003, pan, this.r, m); }
   note(m, d = 0.2, v = 0.12) { if (!this.y || !this.on) return; const t = this.y.c.currentTime + 0.002; this.y.lead(this.fx, m, t, d, v, { f: 3600 }); this.y.box(this.fx, m + 12, t, v * 0.7, { dly: 0 }); }
   loop(name, v = 0.2) { if (!this.y) return { set() {}, vol() {}, stop() {} }; const y = this.y, g = y.c.createGain(); g.gain.value = 0; g.connect(y.sfx); const l = LOOPS[name](y, g); g.gain.setTargetAtTime(v, y.c.currentTime, 0.15); return { set: l.set, vol: (x) => g.gain.setTargetAtTime(x * v, y.c.currentTime, 0.08), stop: () => { const t = y.c.currentTime; g.gain.setTargetAtTime(0, t, 0.1); l.src.forEach((s) => s.stop(t + 0.7)); setTimeout(() => g.disconnect(), 900); } }; }

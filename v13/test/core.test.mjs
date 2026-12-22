@@ -54,6 +54,11 @@ test('every meeting, every choice, both ways it can go', () => {
   assert.ok(c0 > 500);
 });
 
+test('there is a way out of every meeting for a captain with nothing at all', () => {
+  const ids = [...G.EVENTS, ...G.BAR, ...G.ALLEY].map((e) => e.id).concat('slip', 'customs0', 'customs1', 'bounty'); for (const id of ids) { const g = make(), c = G.cap(g); c.credits = 0; c.crew = []; c.ship.fuel = 0; c.ship.cargoMax = 0; c.cargo.forEach((x) => { x.qty = 0; }); const e = G.encounter(g, { id }), free = e.ch.filter((x) => G.reqOf(g, c, x) === true); assert.ok(free.length, `${id} has no way out`); assert.ok(G.choose(g, e, e.ch.indexOf(free[free.length - 1])), id); }
+  const g = make(), e = G.encounter(g, { id: 'a-chrome' }); assert.equal(e.ch.length, 3); assert.equal(G.reqOf(g, G.cap(g), e.ch[2]), true);
+});
+
 test('the Ninth Lane can be finished whatever you choose, and every ending is reachable', () => {
   const ends = new Set(), seen = new Set(); let paths = 0;
   for (let s = 0; s < 500; s++) { const g = make({ seed: s }), c = rich(g), L = G.local('q' + s); c.credits = 2e6; if (s % 2) { c.shares[4].qty = 20; c.rep = 40; } let guard = 0; while (G.chapter(c) && guard++ < 90) { const m = G.chapter(c); g.turn = Math.max(g.turn, m.min || 0); if (m.where >= 0) c.loc = m.where; if (!G.mainHere(g, c)) { g.turn++; continue; } clean(m.title, m.id); clean(m.text(g, c, c.quests.main.flags), m.id); clean(m.goal, m.id); const ok = m.ch.filter((x) => G.mainReq(g, c, x) === true && !x.leave); assert.ok(ok.length, `stuck at ${m.id}`); m.ch.forEach((x) => { clean(x.label, m.id); clean(G.mainNote(g, c, x), m.id); }); const ch = ok[Math.floor(L() * ok.length)], res = ch.game ? Math.floor(L() * 4) : ch.fight ? L() < 0.6 : undefined, o = G.mainChoose(g, c, ch.id, res); seen.add(m.id + ch.id + !!o.ok); clean(o.text, m.id); o.fx.forEach((f) => clean(f.t, m.id)); c.credits = Math.max(c.credits, 1e6); sane(g, m.id); g.turn++; } assert.ok(!G.chapter(c), `seed ${s} stuck at ${G.chapter(c) && G.chapter(c).id}`); ends.add(c.quests.main.flags.end); clean(G.ENDINGS[c.quests.main.flags.end], 'ending'); paths++; }

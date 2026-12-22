@@ -35,7 +35,7 @@ export function toast(t, k = 'info', ms = 3400) { const w = $('#toasts'); if (la
 /* ---------- the picture behind the glass ---------- */
 /* key names a view; asking for the one already on screen does nothing. */
 export async function scene(key, make, ms = 320) {
-  const st = app.stage; if (!st || !st.ok) return null; if (app.key === key && app.view) return app.view; app.key = key; app.view = null; const slow = setTimeout(() => cover(true), ms + 60);
+  const st = app.stage; if (!st || !st.ok) return null; if (app.key === key && app.view) return app.view; app.key = key; app.view = null; snd.pump(4.5); const slow = setTimeout(() => cover(true), ms + 60);
   let v = null; try { v = await st.go(async () => { await new Promise((r) => setTimeout(r, 30)); return make(st); }, app.set.calm ? 60 : ms); } catch (e) { console.error(e); } clearTimeout(slow); cover(false); if (app.key !== key) return null; app.view = v; return v;
 }
 export const cover = (on, t) => { const c = $('#cover'); c.hidden = !on; if (t) $('#covertext').textContent = t; };
@@ -81,8 +81,11 @@ export function drawStrip() {
 const find = (act) => { const M = shownModal && app.modals[shownModal], S = app.screens[shown.split('/')[0]] || {}; return (M && M.acts && M.acts[act]) || (S.acts && S.acts[act]) || (typeof S[act] === 'function' && S[act]) || app.acts[act]; };
 export function run(act, arg, el) { const f = find(act); if (!f) return; if (nav.nav.pend) return; f(arg, el); }
 app.acts = { back: () => { snd.sfx('back'); nav.back(); }, shut: () => { snd.sfx('back'); nav.shut(); }, modal: (m) => { snd.sfx('open'); nav.open(m); }, go: (r) => { snd.sfx('click'); nav.go(r); }, none: () => {} };
+let down = null; addEventListener('pointerdown', (e) => { down = e.target; }, { capture: true, passive: true });
+/* the bare picture, beside whatever is open: pressed there and let go there */
+const bare = (e) => [e.target, down].every((x) => x && (x.id === 'gl' || x.id === 'main' || x.id === 'app' || x === document.body || x === document.documentElement));
 function click(e) {
-  const b = e.target.closest('[data-act]'); if (!b) return; if (b.tagName === 'A') e.preventDefault();
+  const b = e.target.closest('[data-act]'); if (!b) { const S = app.screens[shown.split('/')[0]]; if (!shownModal && S && S.outside && bare(e)) S.outside(app.sub, e); return; } if (b.tagName === 'A') e.preventDefault();
   if (b.getAttribute('aria-disabled') === 'true') { snd.sfx('bad'); toast(b.dataset.why, 'bad'); return; } run(b.dataset.act, b.dataset.arg, b);
 }
 function key(e) {

@@ -6,7 +6,7 @@ import { face } from './start.js';
 import { contracts } from './flow.js';
 import { openDoors } from './port.js';
 import { play, GAMES, MEDAL, medal } from './play.js';
-import { tables } from './parlour.js';
+import { tables, live } from './parlour.js';
 
 const Q = [['1', 1], ['5', 5], ['10', 10], ['25', 25], ['Max', 0]];
 app.q = { goods: 0, shares: 10 };
@@ -82,6 +82,7 @@ V.parlour = () => tables.html();
 
 /* ---------- the frame round every venue ---------- */
 export const venues = {
+  busy: (v) => v === 'parlour' && live(),
   frame(v, name) {
     const c = cap(), k = G.keeper(c.loc, v), P = G.PLANETS[c.loc]; return `<section class="panel venue ${v}"><header class="keep"><div class="frame">${face(k[0], { neon: P.neon, w: 240 })}</div><div class="kt"><p class="sign">${k[3]}</p><h2>${name}</h2><p class="say">"${k[2]}"</p><p class="kn"><b>${k[0]}</b>, ${k[1].toLowerCase()}</p></div></header><div class="pb" data-keep="v">${V[v]()}</div><nav class="hop" aria-label="Other doors">${openDoors(c.loc).map(([d, n]) => `<button type="button" class="btn nav${d === v ? ' on' : ''}" data-act="hop" data-arg="${d}"${d === v ? ' aria-current="page"' : ''} aria-label="${n}" title="${n}">${ic(d)}<span class="t">${n}</span></button>`).join('')}</nav></section>`;
   },

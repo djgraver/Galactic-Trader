@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as X from './tex.js';
 const cache = {}; const memo = (k, f) => cache[k] || (cache[k] = Object.assign(f(), { keep: true }));
-const std = (o, n = 1) => { const m = new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true }, o)); if (o.normalMap) m.normalScale.set(n, n); return m; };
+/* a shape that carries no colours of its own is drawn as it is, not in black */
+const white = (m) => Object.assign(m, { defaultAttributeValues: { color: [1, 1, 1] } });
+const std = (o, n = 1) => { const m = new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true }, o)); if (o.normalMap) m.normalScale.set(n, n); return white(m); };
 export const M = {
   brass: () => memo('brass', () => std({ ...X.brushed(), color: '#d39a48', metalness: 1, roughness: 0.98, envMapIntensity: 1.1 }, 0.6)),
   copper: () => memo('copper', () => std({ ...X.brushed(), color: '#c06a42', metalness: 1, roughness: 0.98, envMapIntensity: 1.05 }, 0.6)),
@@ -21,7 +23,7 @@ export const M = {
   pane: (c = '#bfe6ff', o = 0.22) => memo('pane' + c + o, () => std({ color: c, metalness: 0.2, roughness: 0.05, transparent: true, opacity: o, envMapIntensity: 2, side: THREE.DoubleSide, depthWrite: false })),
   neon: (c, k = 3) => memo('neon' + c + k, () => { const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) }); return m; }),
   /* a window with somebody's evening behind it */
-  room: (c, k = 1.6, key = 1) => memo('room' + c + k + key, () => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).lerp(new THREE.Color('#fff0dc'), 0.3).multiplyScalar(k), map: X.room(key), vertexColors: true })),
+  room: (c, k = 1.6, key = 1) => memo('room' + c + k + key, () => white(new THREE.MeshBasicMaterial({ color: new THREE.Color(c).lerp(new THREE.Color('#fff0dc'), 0.3).multiplyScalar(k), map: X.room(key), vertexColors: true }))),
   windows: (key, o = {}) => memo('w' + key, () => std({ ...X.windows(key, o.cols, o.rows, o.lit, o.tones, o.style), color: o.color || '#77808c', emissive: '#ffffff', emissiveIntensity: o.k || 1.6, metalness: o.metal === undefined ? 0.4 : o.metal, roughness: 0.5 })),
   cloth: (c) => memo('cloth' + c, () => std({ ...X.plaster(), color: c, metalness: 0, roughness: 1, side: THREE.DoubleSide }))
 };
@@ -74,7 +76,7 @@ export function puffs(list, o = {}) {
 export function specks(n, box, o = {}) {
   const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv); const a = new Float32Array(n * 4); for (let i = 0; i < n; i++) a.set([Math.random(), Math.random(), Math.random(), Math.random()], i * 4); g.setAttribute('a', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n;
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: o.add === false ? THREE.NormalBlending : THREE.AdditiveBlending, uniforms: { t: { value: 0 }, box: { value: new THREE.Vector3(...box) }, v: { value: new THREE.Vector3(...(o.v || [0, -20, 0])) }, sz: { value: new THREE.Vector2(...(o.size || [0.03, 0.9])) }, col: { value: new THREE.Color(o.c || '#a8c8e8').multiplyScalar(o.k || 1) }, op: { value: o.op || 0.35 }, wob: { value: o.wob || 0 }, round: { value: o.round ? 1 : 0 }, org: { value: new THREE.Vector3(...(o.org || [0, 0, 0])) } },
-    vertexShader: 'attribute vec4 a; uniform float t,wob; uniform vec3 box,v,org; uniform vec2 sz; varying vec2 vUv; varying float vA; void main(){ vUv = uv; vec3 p = mod(a.xyz * box + v * t * (.8 + a.w * .4), box) - box * vec3(.5, 0., .5) + org; p += vec3(sin(t * (.4 + a.w) + a.w * 60.), sin(t * .6 + a.x * 50.), cos(t * (.3 + a.y) + a.y * 40.)) * wob; vec4 mv = viewMatrix * vec4(p, 1.); mv.xy += position.xy * sz * (.6 + a.w * .8); vA = (.4 + .6 * a.w) * (wob > 0. ? .5 + .5 * sin(t * 2. + a.x * 90.) : 1.); gl_Position = projectionMatrix * mv; }',
+    vertexShader: 'attribute vec4 a; uniform float t,wob; uniform vec3 box,v,org; uniform vec2 sz; varying vec2 vUv; varying float vA; void main(){ vUv = uv; vec3 p = mod(a.xyz * box + v * t * (.8 + a.w * .4), box) - box * vec3(.5, 0., .5) + org; p += vec3(sin(t * (.4 + a.w) + a.w * 60.), sin(t * .6 + a.x * 50.), cos(t * (.3 + a.y) + a.y * 40.)) * wob; vec4 mv = viewMatrix * vec4(p, 1.); mv.xy += position.xy * sz * (.6 + a.w * .8); vA = (.4 + .6 * a.w) * smoothstep(1.5, 15., -mv.z) * (wob > 0. ? .5 + .5 * sin(t * 2. + a.x * 90.) : 1.); gl_Position = projectionMatrix * mv; }',
     fragmentShader: 'uniform vec3 col; uniform float op, round; varying vec2 vUv; varying float vA; void main(){ float d = length(vUv - .5) * 2.; float s = mix(1. - abs(vUv.x - .5) * 2., smoothstep(1., 0., d), round); gl_FragColor = vec4(col, op * vA * s); }' });
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 6; mesh.tick = (t) => { m.uniforms.t.value = t; }; return mesh;
 }

@@ -3,7 +3,7 @@
    everything else is cache-first, and the network is only ever a fallback with a 3 second limit. */
 'use strict';
 var APP = 'play';                 /* 'root' (the site root) or 'play' (the /play/ copy): each keeps its own caches */
-var VERSION = 'v13-7ee95a6b55';
+var VERSION = 'v13-50dc3b6b5d';
 var PREFIX = 'galactic-trader-' + APP + '-';
 var CACHE = PREFIX + VERSION;
 var LEGACY = /^galactic-trader-v\d/;  /* the first v12 release (in /play/ only) named its cache without the app key */

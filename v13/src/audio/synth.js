@@ -1,17 +1,25 @@
 /* The orchestra: every sound is made here from oscillators and noise. Nothing is sampled, nothing is downloaded. */
 export const mf = (m) => 440 * 2 ** ((m - 69) / 12);
 export class Synth {
-  constructor(ctx, lite) {
-    this.c = ctx; this.lite = lite; const c = ctx, G = (v, to) => { const g = c.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
-    this.master = G(0.9); const lim = c.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 8; lim.ratio.value = 9; lim.attack.value = 0.004; lim.release.value = 0.16; this.master.connect(lim); lim.connect(c.destination); this.out = lim;
-    this.music = G(0.62, this.master); this.sfx = G(0.8, this.master);
+  constructor(ctx, lite, of) {
+    this.c = ctx; this.lite = lite; this.shape = (k) => { const w = ctx.createWaveShaper(), a = new Float32Array(513); for (let i = 0; i < 513; i++) { const x = i / 256 - 1; a[i] = Math.tanh(x * k) / Math.tanh(k); } w.curve = a; return w; };
+    /* An orchestra in the back room, writing out a bar for the one on stage: no rooms and no limiter, only what goes to each of them, on six channels */
+    if (of) { this.nb = of.nb; this.mix = ctx.createChannelMerger(6); this.mix.connect(ctx.destination); return; }
+    const c = ctx, G = (v, to) => { const g = c.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
+    /* Music and noises each have their own limiter. With one between them, every explosion pushed the music down to nothing for a moment. What is left over 0.8 is bent, not cut */
+    const soft = c.createWaveShaper(), cv = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 2, a = Math.abs(x); cv[i] = Math.sign(x) * (a < 0.8 ? a : 0.8 + 0.19 * Math.tanh((a - 0.8) / 0.19)); } soft.curve = cv; soft.connect(c.destination);
+    const lim = (th, ra) => { const l = c.createDynamicsCompressor(); l.threshold.value = th; l.knee.value = 8; l.ratio.value = ra; l.attack.value = 0.004; l.release.value = 0.16; l.connect(G(0.5, soft)); return l; };
+    this.music = G(0.62, G(0.9, lim(-9, 9))); this.sfx = G(0.8, G(0.9, lim(-9, 12))); this.ear = c.createAnalyser(); this.ear.fftSize = 256; soft.connect(this.ear);
     const n = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = n.getChannelData(0); let s = 77; for (let i = 0; i < d.length; i++) { s = (s * 16807) % 2147483647; d[i] = s / 1073741823.5 - 1; } this.nb = n;
     /* two rooms: a hall for the music, a hangar for everything that explodes */
     const hall = this.room(2.8, 0.55), hang = this.room(1.3, 0.9); this.hallIn = G(1, hall.in); this.hangIn = G(1, hang.in); hall.out.connect(this.music); hang.out.connect(this.sfx);
     this.dl = c.createDelay(2); this.dl.delayTime.value = 0.36; const fb = G(0.36), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; this.dl.connect(lp); lp.connect(fb); fb.connect(this.dl); this.dlOut = G(0.55, this.music); lp.connect(this.dlOut); lp.connect(G(0.25, this.hallIn));
-    const sh = (k) => { const w = c.createWaveShaper(), a = new Float32Array(513); for (let i = 0; i < 513; i++) { const x = i / 256 - 1; a[i] = Math.tanh(x * k) / Math.tanh(k); } w.curve = a; return w; }; this.shape = sh;
   }
   room(len, damp) { const c = this.c, n = Math.floor(c.sampleRate * len), b = c.createBuffer(2, n, c.sampleRate), pre = c.sampleRate * 0.012; let s = 991; for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let y = 0; for (let i = 0; i < n; i++) { s = (s * 16807) % 2147483647; const x = s / 1073741823.5 - 1, e = (1 - i / n) ** 2.6 * Math.exp(-i / n * 2.4), a = Math.min(0.92, 0.25 + i / n * damp); y = y * a + x * (1 - a); d[i] = y * e * (i < pre ? i / pre : 1); } } const v = c.createConvolver(), o = c.createGain(); v.buffer = b; o.gain.value = 1.7; v.connect(o); return { in: v, out: o }; }
+  /* the bus in the back room; everything has faded by the time the paper ends */
+  desk(len) { const c = this.c, G = (k) => { const g = c.createGain(), s = c.createChannelSplitter(2); g.channelCount = 2; g.channelCountMode = 'explicit'; g.gain.setValueAtTime(1, Math.max(0, len - 0.5)); g.gain.linearRampToValueAtTime(0, len - 0.01); g.connect(s); s.connect(this.mix, 0, k); s.connect(this.mix, 1, k + 1); return g; }, g = G(0), h = G(2), d = G(4), duck = c.createGain(); duck.connect(g); return { g, h, d, duck }; }
+  /* plays such a bar on a bus. Returns a way to take it back */
+  roll(buf, b, t) { const c = this.c, x = c.createBufferSource(), s = c.createChannelSplitter(6); x.buffer = buf; x.connect(s); [b.g, b.h, b.d].forEach((to, i) => { const m = c.createChannelMerger(2); s.connect(m, i * 2, 0); s.connect(m, i * 2 + 1, 1); m.connect(to); }); const now = c.currentTime; x.start(Math.max(t, now), Math.max(0, now - t)); return () => { try { x.stop(); x.disconnect(); } catch (e) { /* over already */ } }; }
   /* a bus for one track: dry, plus sends */
   bus(vol = 1) { const c = this.c, g = c.createGain(), h = c.createGain(), d = c.createGain(), duck = c.createGain(); g.gain.value = vol; h.gain.value = 1; d.gain.value = 1; duck.connect(g); const post = c.createGain(); g.connect(post); post.connect(this.music); h.connect(this.hallIn); d.connect(this.dl); return { g, h, d, duck, post, fade: (v, s, t = c.currentTime) => { for (const x of [post, h, d]) { x.gain.cancelScheduledValues(t); x.gain.setValueAtTime(x.gain.value, t); x.gain.linearRampToValueAtTime(v, t + s); } }, kill: () => { [g, h, d, duck, post].forEach((x) => x.disconnect()); } }; }
   /* one voice: connects x to the bus with an envelope and sends */
