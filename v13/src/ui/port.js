@@ -46,6 +46,8 @@ app.screens.port = {
   drag(m) { /* on a narrow screen the square is wider than the glass: slide it */
     if (this.dragged) return; this.dragged = true; const c = $('#gl'); let x0 = null, p0 = 0; const lim = () => (app.narrow ? 26 : 9); addEventListener('pointerdown', (e) => { if (nav.page() !== 'port' || nav.modal() || (e.target !== c && !e.target.classList.contains('doors') && e.target.id !== 'main')) return; x0 = e.clientX; p0 = app.view ? app.view.pan || 0 : 0; }); addEventListener('pointermove', (e) => { if (x0 === null || !app.view) return; app.view.pan = Math.max(-lim(), Math.min(lim(), p0 - (e.clientX - x0) * (app.narrow ? 0.09 : 0.02))); }); const end = () => { x0 = null; }; addEventListener('pointerup', end); addEventListener('pointercancel', end);
   },
+  /* a click beside an open door's window steps back out into the street. Not with a stake on the table, and not by a thumb that slipped off the edge */
+  outside(v, e) { if (!v || (venues.busy && venues.busy(v))) return; const p = $('.venue'), r = p && p.getBoundingClientRect(), m = 14; if (!r || (e.clientX > r.left - m && e.clientX < r.right + m && e.clientY > r.top - m && e.clientY < r.bottom + m)) return; app.acts.back(); },
   door(v) { snd.sfx('open'); nav.go('port/' + v); }, hop(v) { snd.sfx('open'); nav.swap('port/' + v); },
   endturn() { endTurn(); },
   wages() { snd.sfx('open'); nav.open('wages'); }

@@ -39,6 +39,6 @@ export const card = {
 app.screens.meet = {
   back: false, guard: () => (cap().visit.pending ? null : 'port'), title: () => G.PLANETS[cap().loc].name,
   html() { const e = app.enc && app.enc.enc, h = card.html(); return e && e.who && app.enc.phase !== 'fight' ? `<div class="tale"><div class="frame tall">${face(e.who, { w: 420 })}</div>${h}</div>` : `<div class="stagecard">${h}</div>`; },
-  enter() { const c = cap(), p = c.visit.pending, bar = G.BAR.some((x) => x.id === p.id); import('./port.js').then((m) => m.showCity(bar ? 'cantina' : 'alley')); if (!app.enc) { open(p, () => { c.visit.pending = null; save(); if (nav.nav.i > 0 && /^port/.test(nav.nav.stack[nav.nav.i - 1] || '')) nav.back(); else nav.swap('port'); }, bar ? 'bar' : 'alley'); draw(); } },
+  enter() { const c = cap(), p = c.visit.pending, bar = G.BAR.some((x) => x.id === p.id); import('./port.js').then((m) => m.showCity(bar ? 'cantina' : 'alley')); if (!app.enc && !G.encounter(app.g, p)) { c.visit.pending = null; save(); nav.swap('port'); return; } if (!app.enc) { open(p, () => { c.visit.pending = null; save(); if (nav.nav.i > 0 && /^port/.test(nav.nav.stack[nav.nav.i - 1] || '')) nav.back(); else nav.swap('port'); }, bar ? 'bar' : 'alley'); draw(); } },
   pick: (k) => card.pick(k), guns: () => card.guns(), crew: () => card.crew(), on: () => card.on()
 };

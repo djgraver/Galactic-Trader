@@ -15,6 +15,12 @@ Status: v13 built (`game/galactic-trader-13.html`, and the installable offline a
 - Top bar: SHIP, QUESTS, PLANETS, LOG, SOUND, NEW/QUIT, and HELP at the far right. The bank value is green. Warp, turn and worth stay out of the bottom strip.
 - End turn without flying; Borrow all; market columns line up with their headings; the world description can be opened and closed from the market.
 - Odds are described in words, never printed as numbers, at the tables and in meetings.
+- **Nothing flashes.** No strobing lights, no blinking faster than about twice a second outside a hit in a fight, and nothing that shimmers because it is thinner than a pixel or lies in the same plane as something else. Lamps breathe, they do not flicker.
+- **There is always a way out.** Every meeting has at least one answer that asks for nothing (`encounter()` adds "Walk away" where the text does not), and a test plays every one of them with a captain who has nothing.
+- Dialogs whose text changes while they are open (PLANETS, LOG) keep their size and scroll inside.
+- A click on the picture beside a building's window steps back out to the street. Not while a stake is on the table.
+- No rivet dots in the corners of windows. The help has plain headings and explains every number on the screen, Heat included.
+- The music never runs dry (see Sound).
 
 **Race.** Start with 2,500c and one of four ships. Quick run to 50,000c, full career to 150,000c. Worth is credits, bank and shares, less the loan; cargo does not count until it is sold. Three dangers: Merchant, Captain and Ironclad. They scale how often trouble comes (0.6, 1.05, 1.5), how much hull it takes (0.75, 1.45, 2.3) and how hard enemies hit in a flown fight (0.6, 1, 1.35). A rival wins only by getting there while every captain is still short.
 
@@ -36,7 +42,11 @@ Status: v13 built (`game/galactic-trader-13.html`, and the installable offline a
 
 **Pace.** `npm run sim` plays whole careers with a plain trading bot. Medians for a full career: about 45 turns for a captain who only trades, 39 with jobs and contracts, 32 with everything; 22 for a quick run. A careful bot sinks about once in 30 careers as a Captain and once in 8 as an Ironclad, and more often in the Shear. Run it again after any change to money or danger.
 
+**Heat** (0 to 100). How much the Crown wants the captain. Gained mostly by being caught with contraband (8 to 24), firing on customs (28), a rigged crate (6 or 16) and being caught on a rival's ship (12); carrying and selling contraband adds none by itself. Customs search (1 + heat / 60) times as often and false floors work less well; from 40 there are bounty hunters. Cools 3 a turn; some meetings take 4 to 30 off, losing the ship takes 20. HELP and SHIP explain it.
+
 **Look and sound.** Brass, rivets, steam and gaslight on the outside, neon and rain where the money is. All of it is real 3D (Three.js, WebGL 2) built from code: seven cities, each with its own architecture, sky and weather, seven worlds from orbit, ships, portraits and goods. No downloaded models, pictures or sound files. The score is written and played in the browser: a theme, a piece for each world, and pieces for the crossing, the Hush, fights, games and the ending.
+
+**Sound.** Each bar of music is written out ahead of time in an `OfflineAudioContext`, off the sound thread, and played back as one buffer into the live hall, echo and limiter; playing the whole band live took up to 80% of that thread and broke off when it fell behind. The first bar, and any bar that is not ready when it is due, is played live. About five seconds are always in hand, so that building a city cannot make a hole. Music and effects have separate limiters. A watch in `audio.js` starts the sound afresh if the card stalls or the graph goes silent.
 
 ## Change log
 - v1: Four-column browser game built from the original Google Doc. Published and approved ("plays well"). Frozen build: `game/galactic-trader.html` (source at commit `25fb5b5`).
@@ -140,8 +150,15 @@ Status: v13 built (`game/galactic-trader-13.html`, and the installable offline a
   - **Story:** The Ninth Lane, ten chapters and three endings.
   - **Music:** an original score that changes with where you are and what is happening.
   - Saves are new and separate. A v12 voyage is not carried over, and still opens in `galactic-trader-12.html`.
-  - Tests: `npm test` (rules, 17 tests, including eighty whole careers and every choice of every meeting; games, 11 tests, played by bots). `npm run sim` for the balance. The screens were also driven by a random button presser on desktop and phone sizes, and every screen opened from late-game saves to check for missing words and for anything off the edge. Offline, slow 3G, deep reload, Back and update were tested in Chromium.
+  - Tests: `npm test` (rules, 18 tests, including eighty whole careers and every choice of every meeting; games, 11 tests, played by bots). `npm run sim` for the balance. The screens were also driven by a random button presser on desktop and phone sizes, and every screen opened from late-game saves to check for missing words and for anything off the edge. Offline, slow 3G, deep reload, Back and update were tested in Chromium.
   - Icons: `node tools/icons.mjs` (needs Playwright) draws them from the game's own ship.
+- v13, after Dan's first play ("Very very good", with ten points; same version number, same file):
+  - **Flashing.** Kryndor Spire's hologram, traffic and rain, the welding lamp in every shipyard, notes on the jobs boards that fought for the same plane, and glow that popped on and off (the bloom threshold is soft now, and MSAA is on at every quality). All 14 street views, the seven games, a fight, the title, the chart and the crossing were measured frame by frame. Sunken Light's sand was drawn black; it is sand again, and its beams hold still. Skyline Courier smears the windows along the way you fly, so they no longer strobe.
+  - **Sound drop-outs.** See Sound above.
+  - **Dead end.** The Street Surgeon had two answers that both asked for something. It has a third now, a saved game that is stuck there is free again, and the rule holds for every meeting.
+  - **Space travel.** Planets stand far behind the rocks at the same apparent size (`remote()` in `views.js`), so rocks pass in front and never through. Rocks grow in from the distance, keep out of the ship's path, start after the world you leave and end before the one you reach. The same in fights and on the title.
+  - **Resonance.** 112 beats a minute, not 126; 125 notes, not 178; 150 ms either way counts, not 115; a miss halves the streak, a stray key costs ten, and medals are at 200, 450 and 720. A player who hits eight notes in ten used to get nothing and now gets Bronze or Silver.
+  - **Windows and help.** PLANETS and LOG keep their size; a click beside a building's window goes back to the street; the dots are gone; "The point of it" is "How to win"; Heat has its own section, and SHIP says what it is doing to you.
 
 ## 1. Platform and delivery
 - Browser game in a single self-contained HTML file (`game/galactic-trader-4.html`). Locked to a 1440 x 810 (16:9, 1080p at 1.333x; v7) stage that is scaled to fit the window and centred on black, so an ultrawide monitor gets black side bars and never scrolls. Narrow or tall windows get the fluid layout; phones (v12) get their own portrait and landscape layouts (change log v12).

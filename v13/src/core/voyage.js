@@ -50,12 +50,14 @@ export function depart(g, to, route, opts = {}) {
   return v;
 }
 const SLIPS = ['Something lunged out of the dark at you. By then you were somewhere else.', 'Shot broke on the shield like rain on a lamp. They did not try twice.', 'Your lookout saw them first. You were a spark on the horizon before they had their boilers up.', 'They came alongside, saw the guns, the shield and the speed, and remembered another appointment.'];
+/* Nobody is ever stuck in a meeting: if every answer asks for something, there is one more that asks for nothing */
+const wayOut = (e) => !e || e.ch.some((x) => !x.req) ? e : { ...e, ch: [...e.ch, { label: 'Walk away', t: 'You wish them a good evening, and mean it.' }] };
 export function encounter(g, ref) {
   if (!ref) return null;
   if (ref.id === 'slip') return { id: 'slip', title: 'Trouble, Briefly', text: pick(SLIPS), ch: [{ label: 'Carry on', t: '' }], small: true };
   if (ref.id === 'bounty') { const q = cap(g).quests.active.find((x) => x.id === ref.q); return { id: 'bounty', foe: 'hunter', title: q ? q.name : 'The Mark', text: `There is the ship on the poster, taking on stolen coal behind a dead moon. ${q ? q.name : 'The mark'} has not seen you yet.`, ch: [{ label: 'Run out the guns', fight: ['gunship', 'cutter'], t: 'You come in out of the light of the moon.', win: { fx: { bounty: ref.q }, t: 'You take the nameplate off the wreck. That is what they pay on.' } }, { label: 'Let this one go', t: 'You have a hold to think of. The poster stays in your pocket.' }] }; }
   if (ref.id === 'customs0') return CUSTOMS.clean; if (ref.id === 'customs1') return contraband(cap(g)) > 0 ? CUSTOMS.dirty : CUSTOMS.clean;
-  return EVENTS.find((e) => e.id === ref.id) || BAR.find((e) => e.id === ref.id) || ALLEY.find((e) => e.id === ref.id);
+  return wayOut(EVENTS.find((e) => e.id === ref.id) || BAR.find((e) => e.id === ref.id) || ALLEY.find((e) => e.id === ref.id));
 }
 
 /* ---------- effects ---------- */

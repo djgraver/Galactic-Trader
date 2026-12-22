@@ -15,7 +15,7 @@ const FINAL = {
     void main(){
       vec2 c = vUv - 0.5; float r2 = dot(c, c); vec2 off = c * r2 * 0.012 * ca * (1.0 + hurt * 3.0);
       vec3 col = vec3(texture2D(tDiffuse, vUv + off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - off).b);
-      col *= expo; col = aces(col * 1.55);
+      if (!(dot(col, vec3(1.0)) < 200000.0)) col = vec3(0.0); col *= expo; col = aces(col * 1.55);
       col = mix(vec3(dot(col, vec3(0.2126, 0.7152, 0.0722))), col, sat * (1.0 - quiet * 0.9));
       col = col * tint + shadow * (1.0 - col);
       vec2 v = c * vec2(mix(1.0, aspect, 0.35), 1.0); col *= 1.0 - smoothstep(0.32, 0.95, length(v)) * 0.75 * vig;
@@ -25,7 +25,14 @@ const FINAL = {
     }`
 };
 
-export const Q = { low: { dpr: 0.75, max: 1, shadow: 0, msaa: 0, bloom: 0.4, dens: 0.5 }, med: { dpr: 1, max: 1.25, shadow: 1024, msaa: 0, bloom: 0.5, dens: 0.8 }, high: { dpr: 1, max: 2, shadow: 2048, msaa: 4, bloom: 0.5, dens: 1 } };
+/* What glows is chosen gently. Four soft samples, each weighed down the brighter it is, so that one tiny bright pixel cannot flash a whole halo on and off;
+   a wide knee, so that nothing pops in at a threshold; and anything that is not a number is thrown away before it can spread. */
+const GLOW = `
+  uniform sampler2D tDiffuse; uniform float luminosityThreshold, smoothWidth; varying vec2 vUv;
+  vec4 tap(vec2 o, vec2 px){ vec3 c = texture2D(tDiffuse, vUv + o * px).rgb; float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); if (!(l >= 0.0 && l < 60000.0)) return vec4(0.0); c = min(c, vec3(14.0)); return vec4(c, 1.0) / (1.0 + l); }
+  void main(){ vec2 px = 1.0 / vec2(textureSize(tDiffuse, 0)); vec4 s = tap(vec2(-1.0, -1.0), px) + tap(vec2(1.0, -1.0), px) + tap(vec2(-1.0, 1.0), px) + tap(vec2(1.0, 1.0), px); vec3 c = s.rgb / max(s.a, 1e-4); float v = dot(c, vec3(0.2126, 0.7152, 0.0722)); gl_FragColor = vec4(c * smoothstep(luminosityThreshold - smoothWidth, luminosityThreshold + smoothWidth, v), 1.0); }`;
+
+export const Q = { low: { dpr: 0.75, max: 1, shadow: 0, msaa: 2, bloom: 0.4, dens: 0.5 }, med: { dpr: 1, max: 1.25, shadow: 1024, msaa: 4, bloom: 0.5, dens: 0.8 }, high: { dpr: 1, max: 2, shadow: 2048, msaa: 4, bloom: 0.5, dens: 1 } };
 const now = () => performance.now() / 1000;
 
 export class Stage {
@@ -46,7 +53,7 @@ export class Stage {
     this.r.shadowMap.enabled = !!s.shadow; if (this.comp) { this.comp.renderTarget1.dispose(); this.comp.renderTarget2.dispose(); }
     const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: s.msaa });
     this.comp = new EffectComposer(this.r, rt); this.rp = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera()); this.comp.addPass(this.rp);
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.6, 0.7, 0.85); this.comp.addPass(this.bloom);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.6, 0.7, 0.85); this.comp.addPass(this.bloom); this.bloom.materialHighPassFilter.fragmentShader = GLOW; this.bloom.highPassUniforms.smoothWidth.value = 0.35;
     this.final = new ShaderPass(FINAL); this.comp.addPass(this.final); this.u = this.final.uniforms; this.resize(); this.applyLook();
   }
   resize() {
