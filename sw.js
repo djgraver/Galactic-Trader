@@ -3,11 +3,11 @@
    everything else is cache-first, and the network is only ever a fallback with a 3 second limit. */
 'use strict';
 var APP = 'root';                 /* 'root' (the site root) or 'play' (the /play/ copy): each keeps its own caches */
-var VERSION = 'v12-7adebc6921';
+var VERSION = 'v13-7ee95a6b55';
 var PREFIX = 'galactic-trader-' + APP + '-';
 var CACHE = PREFIX + VERSION;
 var LEGACY = /^galactic-trader-v\d/;  /* the first v12 release (in /play/ only) named its cache without the app key */
-var PRECACHE = ["./", "index.html", "manifest.webmanifest", "icons/icon-32.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];          /* relative to this file: './' is the start_url */
+var PRECACHE = ["./","index.html","manifest.webmanifest","icons/icon-32.png","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png","icons/apple-touch-icon.png"];          /* relative to this file: './' is the start_url */
 var TIMEOUT = 3000;
 var SCOPE = self.registration.scope;
 var abs = function (p) { return new URL(p, SCOPE).href; };

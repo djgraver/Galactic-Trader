@@ -1,6 +1,42 @@
 # Galactic Trader: Requirements (living document)
 
-Status: v12 built (`game/galactic-trader-12.html`, and the installable offline app in `play/`, served at https://djgraver.github.io/Galactic-Trader/ (also `/play/`); title "Galactic Trader"). Keep this file updated with every change. All requirements below must be adhered to in every build. Read this file at the start of every session.
+Status: v13 built (`game/galactic-trader-13.html`, and the installable offline app at the site root and in `play/`, served at https://djgraver.github.io/Galactic-Trader/ (also `/play/`); title "Galactic Trader"). v12 and everything before it are frozen. Keep this file updated with every change. Read this file at the start of every session.
+
+**How to read this file.** v13 is a full remake with its own code and its own rules, in `v13/`. Its rules are in "v13: the rules of the remake" just below and in its change-log entry. Sections 1 to 17 further down describe v1 to v12: they still hold for the premise, the goods, the worlds and the standing wishes, but where a number or a screen differs, the v13 section wins.
+
+## v13: the rules of the remake
+**Standing wishes that every build must keep**
+- Every version has its own number and its own HTML file in `game/`; older ones are frozen and keep working.
+- Action mini-games are keyboard only on a desktop. The mouse does nothing in them. Phones get thumb pads. The gambling tables are menus, so mouse and keys both work there.
+- Desktop full size; phones have their own upright and sideways layouts. Nothing may fall off the edge of a screen, and long dialogs scroll.
+- Fully offline, installable app: versioned precache, cache first, navigations answered from the cached index.html, 3 second network limit, `clients.claim`, tap to update, relative manifest paths. Autosave after every action.
+- Every screen and every dialog is one address (`#/port/market?ship`) and one step of history. Back closes a dialog, then the screen. No duplicate steps. A Back button is always on the screen. A double tap on Back is one step.
+- Hot seat for 1 to 4 captains. Play on after a win. The end report has a tab for every captain.
+- Top bar: SHIP, QUESTS, PLANETS, LOG, SOUND, NEW/QUIT, and HELP at the far right. The bank value is green. Warp, turn and worth stay out of the bottom strip.
+- End turn without flying; Borrow all; market columns line up with their headings; the world description can be opened and closed from the market.
+- Odds are described in words, never printed as numbers, at the tables and in meetings.
+
+**Race.** Start with 2,500c and one of four ships. Quick run to 50,000c, full career to 150,000c. Worth is credits, bank and shares, less the loan; cargo does not count until it is sold. Three dangers: Merchant, Captain and Ironclad. They scale how often trouble comes (0.6, 1.05, 1.5), how much hull it takes (0.75, 1.45, 2.3) and how hard enemies hit in a flown fight (0.6, 1, 1.35). A rival wins only by getting there while every captain is still short.
+
+**Goods.** The seven legal goods and their base prices are the same as before. Two are contraband and only trade in the dark: Ghostware (340) and Hushglass (920). Carrying them can be found out by customs; false floors in the ship lower the odds.
+
+**Lanes.** Every jump picks a lane. Crown Lane: patrolled, a toll, customs. Open Lane: the old road. The Shear: 62% of the fuel, and the most dangerous. A navigator, speed and shields slip past trouble. If the hull goes, an escape pod saves the captain and nothing else; with no pod, the captain is dead.
+
+**Trouble.** 28 meetings in the lanes, 13 people in the bars and 8 in the alleys, each with choices. Fights can be flown or left to the crew. Crises (plague, famine, uprising, general strike, embargo, relic rush) move prices for some turns. The Hush is a silence that grows as the turns go by and settles on one world after another, until the story ends it.
+
+**Crew.** Gunner, engineer, navigator and surgeon, hired by name in the cantina, each with a level. They can die. The crew ask for wages, and strike if they are not paid; a captain with no money can plead.
+
+**The Ninth Lane.** Ten chapters, a choice in each, relics that change the ship, and three endings (break the Ark, take the chair, or stand the watch). Story and guild notices are separate from the three contract slots.
+
+**Work.** One mini-game on each world, paid by medal (0.35, 0.8 and 1.35 of the stage scale): Last Light (Meridoa), Sunken Light (Karth-Osu), Deep Bore (Ferrox), Skyline Courier (Kryndor Spire), Ghostwire (Nihil Station), Resonance (Quellin Reach), Leviathan (Halcyra), and a flown dogfight for every fight. Ghostwire, short, is also how a rival is sabotaged.
+
+**The Parlour** (Nihil Station). Boiler, Nine Hours, Liar's Engine and The Thin Wheel. Stakes 50, 250, 1,000 and 5,000. They return 90 to 96 in a hundred.
+
+**Money.** Savings 0.75% a turn, loans 1.25%, loan limit 15,000c. Shares: free to buy, 0.5% to sell, 1.2% growth and 0.7% dividend a turn, and your own trades never move them. Property costs 17 times its old benefit and returns 2.4 times as much. Upgrades: hold, engine, tank, plate, guns, shield, berths.
+
+**Pace.** `npm run sim` plays whole careers with a plain trading bot. Medians for a full career: about 45 turns for a captain who only trades, 39 with jobs and contracts, 32 with everything; 22 for a quick run. A careful bot sinks about once in 30 careers as a Captain and once in 8 as an Ironclad, and more often in the Shear. Run it again after any change to money or danger.
+
+**Look and sound.** Brass, rivets, steam and gaslight on the outside, neon and rain where the money is. All of it is real 3D (Three.js, WebGL 2) built from code: seven cities, each with its own architecture, sky and weather, seven worlds from orbit, ships, portraits and goods. No downloaded models, pictures or sound files. The score is written and played in the browser: a theme, a piece for each world, and pieces for the crossing, the Hush, fights, games and the ending.
 
 ## Change log
 - v1: Four-column browser game built from the original Google Doc. Published and approved ("plays well"). Frozen build: `game/galactic-trader.html` (source at commit `25fb5b5`).
@@ -96,6 +132,16 @@ Status: v12 built (`game/galactic-trader-12.html`, and the installable offline a
   - **Mini-games** (`gt-51-mg10.js`): all eight redrawn at twice the resolution as lit, glowing space scenes with particles and scrolling star layers, your own 3D ship flying Hyperlane Dash (now a perspective warp tunnel), Asteroid Blaster and Gate Glider. Gate Glider's gates now follow a flying line and its rock clusters keep off it. Goals (Bronze/Silver/Gold): Crater Critters 130/300/495, Hyperlane Dash 220/450/720, Rock Sorter 110/260/435, Orbit Hop 40/95/150, Asteroid Blaster 140/340/570, Tractor Catch 140/340/570, Gate Glider 110/230/370; checked with skill-modelled bots (`node game/gt-mgsim.js`, bots in `gt-mgbots.js`) so a great run reaches Gold.
   - **End report:** tabbed, one tab per captain, with quest, contract, wage and Defence Grid stats. NEW during a game now shows the report first ("Voyage abandoned"), with Back to the voyage or Start a new game.
   - Tests: `node game/gtq-test.js` (quest and economy engine), `gtd-quests.js`, `gtd-warp.js`, `gtd-bars.js`, `gtd-faces.js`, `gtd-mg10.js`, `gtd-towns.js`, plus the earlier suite.
+- v13 (`game/galactic-trader-13.html`; source in `v13/`, build with `cd v13 && npm install && node build.mjs --app`; v12 is frozen as `galactic-trader-12.html`): **a full remake.** The request: keep the premise and ideas, remake everything, more realistic, epic, beautiful, dangerous, steampunk, cyberpunk, cool music, much more interesting mini-games.
+  - **Nothing is reused from v12's code** except the service worker template. Rules (`src/core/`) are plain modules with no screen in them, so Node can play them; pictures are in `src/gfx/`, games in `src/games/`, music in `src/audio/`, screens in `src/ui/`. The build bundles it all, Three.js and fonts included, into one HTML file.
+  - **World:** a real 3D town on every world, seen by day or by night, with the camera walking up to each door; a chart room with an orrery for the star map; a flown crossing with weather, wrecks and whatever finds you.
+  - **Danger:** hull damage that lasts, ships that can be lost, crew who can die, three lanes to choose between, customs, contraband, crises and the Hush.
+  - **Seven new mini-games and a dogfight**, all 3D, all keyboard only on a desktop, with Bronze, Silver and Gold.
+  - **Story:** The Ninth Lane, ten chapters and three endings.
+  - **Music:** an original score that changes with where you are and what is happening.
+  - Saves are new and separate. A v12 voyage is not carried over, and still opens in `galactic-trader-12.html`.
+  - Tests: `npm test` (rules, 17 tests, including eighty whole careers and every choice of every meeting; games, 11 tests, played by bots). `npm run sim` for the balance. The screens were also driven by a random button presser on desktop and phone sizes, and every screen opened from late-game saves to check for missing words and for anything off the edge. Offline, slow 3G, deep reload, Back and update were tested in Chromium.
+  - Icons: `node tools/icons.mjs` (needs Playwright) draws them from the game's own ship.
 
 ## 1. Platform and delivery
 - Browser game in a single self-contained HTML file (`game/galactic-trader-4.html`). Locked to a 1440 x 810 (16:9, 1080p at 1.333x; v7) stage that is scaled to fit the window and centred on black, so an ultrawide monitor gets black side bars and never scrolls. Narrow or tall windows get the fluid layout; phones (v12) get their own portrait and landscape layouts (change log v12).
@@ -212,6 +258,4 @@ One planet, popup or page, odds shown qualitatively only. Four exotic, confusing
 ## 17. Open ideas
 - Online multiplayer (each captain on their own device) with a shared game code and the same turn rules.
 - Player-versus-player actions when two captains dock together (sabotage, trade, gift).
-- Save and load a game.
 - More mini-game variety and difficulty settings.
-- Larger play area for mini-games on phones.
